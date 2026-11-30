@@ -6,8 +6,8 @@ import { useAuth } from "@/store/auth";
 import styles from "./LoginPage.module.css";
 
 const DEMO = [
-  { label: "Tier-1 Analyst", email: "analyst@siem.local", password: "Analyst@12345" },
-  { label: "SOC Admin", email: "admin@siem.local", password: "Admin@12345" },
+  { label: "Analyst Tier 1", email: "analyst@siem.local", password: "Analyst@12345" },
+  { label: "Quản trị SOC", email: "admin@siem.local", password: "Admin@12345" },
 ];
 
 export default function LoginPage() {
@@ -47,17 +47,17 @@ export default function LoginPage() {
         <img src="/shield.svg" width={44} height={44} alt="" />
         <h1>SIEM Dashboard</h1>
         <p>
-          Log normalization · Redis Streams pipeline · threshold / sequence / aggregation correlation · MITRE ATT&amp;CK playbooks ·
-          real-time SOC triage.
+          Hệ thống giám sát an ninh: thu thập và chuẩn hóa log, phát hiện tấn công bằng luật tương quan (ngưỡng / chuỗi /
+          tổng hợp), gắn mã MITRE ATT&amp;CK và cảnh báo theo thời gian thực cho đội SOC.
         </p>
       </div>
       <form className={`panel ${styles.card}`} onSubmit={submit}>
         <div className={styles.tabs} role="tablist">
           <button type="button" role="tab" aria-selected={mode === "login"} className={mode === "login" ? styles.on : ""} onClick={() => setMode("login")}>
-            Sign in
+            Đăng nhập
           </button>
           <button type="button" role="tab" aria-selected={mode === "register"} className={mode === "register" ? styles.on : ""} onClick={() => setMode("register")}>
-            Register
+            Đăng ký
           </button>
         </div>
         {notice && <div className={styles.notice}>{notice}</div>}
@@ -67,12 +67,12 @@ export default function LoginPage() {
         </label>
         {mode === "register" && (
           <label className="field">
-            <span>Username</span>
+            <span>Tên người dùng</span>
             <input className="input" value={username} onChange={(e) => setUsername(e.target.value)} required minLength={3} pattern="[A-Za-z0-9_.\-]+" />
           </label>
         )}
         <label className="field">
-          <span>Password</span>
+          <span>Mật khẩu</span>
           <input
             className="input"
             type="password"
@@ -82,15 +82,15 @@ export default function LoginPage() {
             required
             minLength={mode === "register" ? 10 : 1}
           />
-          {mode === "register" && <span className="hint">≥ 10 chars with 3 of: lowercase, uppercase, digit, symbol.</span>}
+          {mode === "register" && <span className="hint">Ít nhất 10 ký tự, gồm 3 trong 4 loại: chữ thường, chữ hoa, số, ký tự đặc biệt.</span>}
         </label>
         {error && <div className="error-text">{error}</div>}
         <button className="btn btn-primary" type="submit" disabled={busy}>
-          {busy ? "…" : mode === "login" ? "Sign in" : "Create analyst account"}
+          {busy ? "…" : mode === "login" ? "Đăng nhập" : "Tạo tài khoản analyst"}
         </button>
         {mode === "login" && (
           <div className={styles.demo}>
-            <span className="faint">Demo accounts</span>
+            <span className="faint">Tài khoản dùng thử</span>
             {DEMO.map((d) => (
               <button
                 key={d.email}

@@ -32,12 +32,12 @@ BASE_SCORE: dict[str, int] = {
 }
 PRIVILEGED_USERS = {"root", "admin", "administrator", "sa", "oracle", "postgres"}
 TAG_BUMPS = {
-    "dns_tunnel_suspect": (3, "DNS query looks like tunneling (long/high-entropy labels)"),
-    "office_child_process": (3, "Office application spawned a shell"),
-    "obfuscation": (3, "Obfuscated command line"),
-    "large_upload": (3, "Unusually large outbound transfer"),
-    "credential_dumping": (4, "Credential dumping tool pattern"),
-    "suid": (3, "SUID / elevation command"),
+    "dns_tunnel_suspect": (3, "Truy vấn DNS giống tunneling (nhãn dài / entropy cao)"),
+    "office_child_process": (3, "Ứng dụng Office mở shell"),
+    "obfuscation": (3, "Lệnh bị làm rối (obfuscation)"),
+    "large_upload": (3, "Lượng dữ liệu gửi ra lớn bất thường"),
+    "credential_dumping": (4, "Dấu hiệu công cụ đánh cắp thông tin đăng nhập"),
+    "suid": (3, "Lệnh SUID / nâng quyền"),
 }
 
 
@@ -61,18 +61,18 @@ def classify(event: "NormalizedEvent", explicit: str | None = None) -> tuple[str
         if any(k in sig for k in ("ransom", "cobalt strike", "mimikatz", "exploit kit")):
             ids_score = 4
         score = max(score, ids_score)
-        reasons.append(f"IDS priority {prio}")
+        reasons.append(f"IDS mức ưu tiên {prio}")
 
     user = (event.username or "").lower()
     target = str(n.get("target_user") or "").lower()
     if event.event_type in {"login_failure", "invalid_user", "max_auth_attempts"} and user in PRIVILEGED_USERS:
         score = max(score, 2)
-        reasons.append(f"privileged account targeted ({user})")
+        reasons.append(f"nhắm vào tài khoản đặc quyền ({user})")
     if event.event_type == "login_success" and user in PRIVILEGED_USERS and event.source_ip:
         score = max(score, 2)
-        reasons.append("remote login as privileged account")
+        reasons.append("đăng nhập từ xa bằng tài khoản đặc quyền")
     if event.event_type == "privilege_escalation" and (target == "root" or user in PRIVILEGED_USERS):
-        reasons.append("elevation to root")
+        reasons.append("nâng quyền lên root")
 
     for tag in event.tags:
         if tag in TAG_BUMPS:
@@ -84,7 +84,7 @@ def classify(event: "NormalizedEvent", explicit: str | None = None) -> tuple[str
     level = score_to_level(score)
     if explicit and explicit.lower() in LEVEL_RANK and LEVEL_RANK[explicit.lower()] > LEVEL_RANK[level]:
         level = explicit.lower()
-        reasons.append("source-provided severity")
+        reasons.append("mức độ do nguồn log cung cấp")
     return level, reasons
 
 

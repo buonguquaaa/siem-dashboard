@@ -27,10 +27,10 @@ def current_rules_version() -> int:
 
 def get_rule(rule_id: str) -> CorrelationRule:
     if not ObjectId.is_valid(rule_id):
-        raise APIError(404, "not_found", "Rule not found")
+        raise APIError(404, "not_found", "Không tìm thấy rule")
     rule = CorrelationRule.objects(id=rule_id).first()
     if not rule:
-        raise APIError(404, "not_found", "Rule not found")
+        raise APIError(404, "not_found", "Không tìm thấy rule")
     return rule
 
 

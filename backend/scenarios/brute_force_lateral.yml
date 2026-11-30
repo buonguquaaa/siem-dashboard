@@ -1,10 +1,7 @@
 id: brute_force_lateral
-name: SSH Brute Force → Lateral Movement
+name: "Dò mật khẩu SSH → Di chuyển ngang trong mạng"
 severity: critical
-description: >
-  An external attacker scans the DMZ, sprays common usernames over SSH, then brute-forces the
-  `deploy` account until a password is guessed. With a foothold on web01 the attacker escalates
-  to root with sudo and pivots over SSH (public-key) to internal servers.
+description: "Kẻ tấn công từ bên ngoài quét cổng vùng DMZ, thử hàng loạt username phổ biến qua SSH, rồi dò mật khẩu tài khoản `deploy` cho tới khi đoán đúng. Có chỗ đứng trên web01, hắn dùng sudo lên root và SSH (bằng public key) sang các máy chủ nội bộ khác."
 tags: [linux, ssh, credential-access, lateral-movement]
 mitre:
   - { tactic: Discovery, technique: T1046, name: Network Service Discovery }
@@ -26,7 +23,7 @@ expected_rules:
   - Account Takeover then Privilege Escalation
   - SSH Lateral Movement
 steps:
-  - name: Reconnaissance — port scan of web01
+  - name: "Trinh sát — quét cổng máy web01"
     technique: T1046
     source_type: firewall
     repeat: 20
@@ -42,7 +39,7 @@ steps:
       action: deny
       rule_name: DMZ-DEFAULT-DENY
 
-  - name: Password spraying common usernames
+  - name: "Thử 1 mật khẩu cho nhiều username phổ biến (password spraying)"
     technique: T1110.003
     source_type: auth
     repeat: 9
@@ -50,31 +47,31 @@ steps:
     items: [admin, root, oracle, test, ubuntu, postgres, git, guest, ftpuser]
     log: "{{syslog_ts}} {{victim_host}} sshd[{{rand:2000-9000}}]: Failed password for invalid user {{item}} from {{attacker_ip}} port {{rand:30000-60000}} ssh2"
 
-  - name: Brute force against 'deploy'
+  - name: "Dò mật khẩu tài khoản 'deploy' (brute force)"
     technique: T1110.001
     source_type: auth
     repeat: 8
     delay_seconds: 0.25
     log: "{{syslog_ts}} {{victim_host}} sshd[{{rand:2000-9000}}]: Failed password for {{user}} from {{attacker_ip}} port {{rand:30000-60000}} ssh2"
 
-  - name: Password guessed — successful login
+  - name: "Đoán đúng mật khẩu — đăng nhập thành công"
     technique: T1078
     source_type: auth
     delay_seconds: 1.0
     log: "{{syslog_ts}} {{victim_host}} sshd[{{rand:2000-9000}}]: Accepted password for {{user}} from {{attacker_ip}} port {{rand:30000-60000}} ssh2"
 
-  - name: Session opened
+  - name: "Mở phiên làm việc"
     source_type: auth
     delay_seconds: 0.5
     log: "{{syslog_ts}} {{victim_host}} sshd[{{rand:2000-9000}}]: pam_unix(sshd:session): session opened for user {{user}}(uid=1001) by (uid=0)"
 
-  - name: Privilege escalation via sudo
+  - name: "Nâng quyền lên root bằng sudo"
     technique: T1548.003
     source_type: auth
     delay_seconds: 1.5
     log: "{{syslog_ts}} {{victim_host}} sudo:   {{user}} : TTY=pts/0 ; PWD=/home/{{user}} ; USER=root ; COMMAND=/bin/bash"
 
-  - name: Lateral movement over SSH to internal hosts
+  - name: "Di chuyển ngang: SSH sang các máy nội bộ"
     technique: T1021.004
     source_type: auth
     repeat: 3

@@ -34,13 +34,13 @@ def import_logs():
     cfg = current_app.config["SIEM"]
     f = request.files.get("file")
     if f is None or not f.filename:
-        raise APIError(400, "bad_request", "multipart field 'file' is required")
+        raise APIError(400, "bad_request", "Thiếu file tải lên (trường 'file')")
     fmt = request.form.get("format", "auto")
     if fmt not in ALLOWED_FORMATS:
-        raise APIError(400, "bad_request", f"format must be one of {sorted(ALLOWED_FORMATS)}")
+        raise APIError(400, "bad_request", f"Định dạng phải là một trong {sorted(ALLOWED_FORMATS)}")
     content = f.read(cfg.MAX_IMPORT_BYTES + 1)
     if len(content) > cfg.MAX_IMPORT_BYTES:
-        raise APIError(413, "file_too_large", f"Max import size is {cfg.MAX_IMPORT_BYTES // (1024 * 1024)} MB")
+        raise APIError(413, "file_too_large", f"File tối đa {cfg.MAX_IMPORT_BYTES // (1024 * 1024)} MB")
     year = request.form.get("year")
     res = import_file(f.filename, content, None if fmt == "auto" else fmt,
                       default_year=int(year) if year and year.isdigit() else None)
@@ -83,10 +83,10 @@ def list_logs():
 @require_auth()
 def get_log(log_id: str):
     if not ObjectId.is_valid(log_id):
-        raise APIError(404, "not_found", "Log not found")
+        raise APIError(404, "not_found", "Không tìm thấy log")
     ev = LogEvent.objects(id=log_id).first()
     if not ev:
-        raise APIError(404, "not_found", "Log not found")
+        raise APIError(404, "not_found", "Không tìm thấy log")
     d = ev.to_dict()
     d["raw"] = ev.raw
     return jsonify(d)

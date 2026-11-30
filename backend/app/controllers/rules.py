@@ -44,7 +44,7 @@ def create_rule():
     try:
         rule.save()
     except NotUniqueError as exc:
-        raise APIError(409, "duplicate_name", "A rule with this name already exists") from exc
+        raise APIError(409, "duplicate_name", "Đã có rule trùng tên") from exc
     bump_rules_version()
     log.info("rule.created", rule=rule.name, by=current_user().email)
     return jsonify(rule.to_dict()), 201
@@ -73,7 +73,7 @@ def update_rule(rule_id: str):
     try:
         rule.save()
     except NotUniqueError as exc:
-        raise APIError(409, "duplicate_name", "A rule with this name already exists") from exc
+        raise APIError(409, "duplicate_name", "Đã có rule trùng tên") from exc
     bump_rules_version()
     return jsonify(rule.to_dict())
 
@@ -105,7 +105,7 @@ def test_rule(rule_id: str):
     body = RuleTestRequest.model_validate(request.get_json(silent=True) or {})
     if rule_id == "draft":
         if body.draft is None:
-            raise APIError(400, "bad_request", "draft rule body required")
+            raise APIError(400, "bad_request", "Thiếu nội dung rule nháp (draft)")
         spec = RuleSpec.from_dict({**body.draft.model_dump(), "id": "draft"})
     else:
         spec = RuleSpec.from_document(get_rule(rule_id))

@@ -11,14 +11,14 @@ import { Toasts } from "./Toasts";
 import styles from "./Layout.module.css";
 
 const NAV = [
-  { to: "/", label: "Overview", icon: "▦" },
-  { to: "/alerts", label: "Alerts & Triage", icon: "⚠" },
-  { to: "/logs", label: "Log Explorer", icon: "☰" },
-  { to: "/rules", label: "Correlation Rules", icon: "⚙" },
-  { to: "/scenarios", label: "Attack Scenarios", icon: "▶" },
+  { to: "/", label: "Tổng quan", icon: "▦" },
+  { to: "/alerts", label: "Cảnh báo & Xử lý", icon: "⚠" },
+  { to: "/logs", label: "Tra cứu log", icon: "☰" },
+  { to: "/rules", label: "Luật tương quan", icon: "⚙" },
+  { to: "/scenarios", label: "Mô phỏng tấn công", icon: "▶" },
 ];
 
-const STREAM_LABEL = { live: "Live", connecting: "Connecting", reconnecting: "Reconnecting", offline: "Offline" };
+const STREAM_LABEL = { live: "Trực tiếp", connecting: "Đang kết nối", reconnecting: "Đang kết nối lại", offline: "Mất kết nối" };
 
 export function Layout() {
   useAlertStream();
@@ -44,7 +44,7 @@ export function Layout() {
           <img src="/shield.svg" alt="" width={26} height={26} />
           <div>
             <strong>SIEM</strong>
-            <span>SOC Console</span>
+            <span>Bảng điều khiển SOC</span>
           </div>
         </div>
         <nav className={styles.nav} onClick={() => setMenuOpen(false)}>
@@ -57,19 +57,19 @@ export function Layout() {
           ))}
         </nav>
         <div className={styles.pipeline}>
-          <div className={styles.pipeTitle}>Pipeline</div>
+          <div className={styles.pipeTitle}>Trạng thái hệ thống</div>
           <div className={styles.pipeRow}>
-            <span className={`${styles.dot} ${styles[stream]}`} /> SSE stream <b>{STREAM_LABEL[stream]}</b>
+            <span className={`${styles.dot} ${styles[stream]}`} /> Luồng cảnh báo <b>{STREAM_LABEL[stream]}</b>
           </div>
           <div className={styles.pipeRow}>
-            <span className={`${styles.dot} ${pipeline.data?.worker_online ? styles.live : styles.offline}`} /> Correlation worker{" "}
-            <b>{pipeline.data ? (pipeline.data.worker_online ? "Online" : "Down") : "…"}</b>
+            <span className={`${styles.dot} ${pipeline.data?.worker_online ? styles.live : styles.offline}`} /> Bộ tương quan{" "}
+            <b>{pipeline.data ? (pipeline.data.worker_online ? "Hoạt động" : "Ngừng") : "…"}</b>
           </div>
           {pipeline.data && (
             <div className={styles.pipeStats}>
-              <span title="Messages in log_events_stream">stream {fmtNumber(pipeline.data.log_stream.length)}</span>
-              <span title="Consumer lag (messages not yet read)">lag {fmtNumber(pipeline.data.log_stream.lag ?? 0)}</span>
-              <span title="Dead-letter queue">dlq {fmtNumber(pipeline.data.dlq.length)}</span>
+              <span title="Số sự kiện trong hàng đợi Redis Stream">hàng đợi {fmtNumber(pipeline.data.log_stream.length)}</span>
+              <span title="Số sự kiện chưa được xử lý (lag)">chưa xử lý {fmtNumber(pipeline.data.log_stream.lag ?? 0)}</span>
+              <span title="Sự kiện lỗi không xử lý được (dead-letter queue)">lỗi {fmtNumber(pipeline.data.dlq.length)}</span>
             </div>
           )}
         </div>
@@ -77,22 +77,22 @@ export function Layout() {
           <div className={styles.avatar}>{user?.username.slice(0, 2).toUpperCase()}</div>
           <div className={styles.userInfo}>
             <strong className="truncate">{user?.username}</strong>
-            <span>{user?.role}</span>
+            <span>{user?.role === "admin" ? "Quản trị viên" : "Analyst"}</span>
           </div>
-          <button className="btn btn-ghost btn-sm" onClick={toggleMute} title={muted ? "Unmute pop-ups" : "Mute pop-ups"}>
+          <button className="btn btn-ghost btn-sm" onClick={toggleMute} title={muted ? "Bật thông báo bật lên" : "Tắt thông báo bật lên"}>
             {muted ? "🔕" : "🔔"}
           </button>
-          <button className="btn btn-ghost btn-sm" onClick={() => logout()} title="Sign out">
+          <button className="btn btn-ghost btn-sm" onClick={() => logout()} title="Đăng xuất">
             ⎋
           </button>
         </div>
       </aside>
       <div className={styles.mainCol}>
         <header className={styles.mobileBar}>
-          <button className="btn btn-ghost" onClick={() => setMenuOpen((o) => !o)} aria-label="Menu">
+          <button className="btn btn-ghost" onClick={() => setMenuOpen((o) => !o)} aria-label="Mở menu">
             ☰
           </button>
-          <strong>SIEM Console</strong>
+          <strong>SIEM · SOC</strong>
           <span className={`${styles.dot} ${styles[stream]}`} />
         </header>
         <main className={styles.main}>

@@ -26,7 +26,7 @@ _STREAM_ID = re.compile(r"^\d+-\d+$")
 def stream_alerts():
     ticket = request.args.get("ticket")
     if not ticket:
-        raise APIError(401, "unauthorized", "ticket query parameter required (POST /stream/ticket)")
+        raise APIError(401, "unauthorized", "Thiếu tham số ticket (lấy qua POST /stream/ticket)")
     user = user_from_stream_ticket(ticket)
     cfg = current_app.config["SIEM"]
     stream = get_stream()

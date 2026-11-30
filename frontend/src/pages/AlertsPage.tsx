@@ -9,13 +9,13 @@ import { EventTimeline } from "@/components/EventTimeline";
 import { PageHeader } from "@/components/Layout";
 import { Pagination } from "@/components/Pagination";
 import { useLive } from "@/store/live";
-import { SEVERITIES, STATUSES, STATUS_LABEL, fmtTime, timeAgo } from "@/utils/format";
+import { RULE_TYPE_LABEL, SEVERITIES, STATUSES, STATUS_LABEL, fmtTime, tacticLabel, timeAgo } from "@/utils/format";
 import styles from "./AlertsPage.module.css";
 
 const STATUS_FILTERS: { key: string; label: string }[] = [
-  { key: "open", label: "Open" },
+  { key: "open", label: "Chưa xử lý" },
   ...STATUSES.map((s) => ({ key: s, label: STATUS_LABEL[s] })),
-  { key: "", label: "All" },
+  { key: "", label: "Tất cả" },
 ];
 
 const TRANSITION_STYLE: Partial<Record<AlertStatus, string>> = {
@@ -54,8 +54,8 @@ export default function AlertsPage() {
 
   return (
     <>
-      <PageHeader title="Live Alerts & Triage" subtitle="Alerts stream in over SSE as the correlation engine fires. Acknowledge, investigate, document and close.">
-        <input className="input" placeholder="Search rule, entity, summary…" value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} style={{ width: 260 }} />
+      <PageHeader title="Cảnh báo & Xử lý" subtitle="Cảnh báo hiện ra ngay khi hệ thống phát hiện tấn công. Bấm vào từng dòng để tiếp nhận, điều tra, ghi chú và đóng cảnh báo.">
+        <input className="input" placeholder="Tìm theo tên luật, IP, tài khoản, nội dung…" value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} style={{ width: 260 }} />
       </PageHeader>
 
       <div className={`panel ${styles.filters}`}>
@@ -84,14 +84,14 @@ export default function AlertsPage() {
         <table className="table">
           <thead>
             <tr>
-              <th>Severity</th>
-              <th>Alert</th>
-              <th>Entity</th>
+              <th>Mức độ</th>
+              <th>Cảnh báo</th>
+              <th>Đối tượng</th>
               <th>MITRE</th>
-              <th>Events</th>
-              <th>Status</th>
-              <th>Assignee</th>
-              <th>Raised</th>
+              <th>Sự kiện</th>
+              <th>Trạng thái</th>
+              <th>Người xử lý</th>
+              <th>Thời điểm</th>
             </tr>
           </thead>
           <tbody>
@@ -104,11 +104,11 @@ export default function AlertsPage() {
             {alerts.data?.items.map((a) => (
               <tr key={a.id} className={`clickable ${selectedId === a.id ? "selected" : ""} ${freshIds.has(a.id) ? styles.fresh : ""}`} onClick={() => select(a.id)}>
                 <td><SeverityBadge severity={a.severity} /></td>
-                <td style={{ maxWidth: 320 }}>
+                <td style={{ maxWidth: 300 }}>
                   <strong className="truncate" style={{ display: "block" }}>{a.rule_name}</strong>
                   <span className="faint truncate" style={{ display: "block", fontSize: 12 }}>{a.summary}</span>
                 </td>
-                <td className="mono" style={{ fontSize: 12 }}>
+                <td className="mono" style={{ fontSize: 12, maxWidth: 220, wordBreak: "break-all" }}>
                   <span className="faint">{a.group_by.join("+")}=</span>
                   {a.group_value}
                 </td>
@@ -120,7 +120,7 @@ export default function AlertsPage() {
               </tr>
             ))}
             {alerts.data && alerts.data.items.length === 0 && (
-              <tr><td colSpan={8}><div className="empty">No alerts match these filters.</div></td></tr>
+              <tr><td colSpan={8}><div className="empty">Không có cảnh báo nào khớp bộ lọc.</div></td></tr>
             )}
           </tbody>
         </table>
@@ -177,11 +177,11 @@ function AlertDrawer({ id, onClose }: { id: string; onClose: () => void }) {
     <Drawer
       open
       onClose={onClose}
-      title={a?.rule_name ?? "Loading…"}
-      subtitle={a && (<><SeverityBadge severity={a.severity} /><StatusBadge status={a.status} /><span className="chip">{a.rule_type}</span><span className="faint" style={{ fontSize: 12 }}>#{a.id}</span></>)}
+      title={a?.rule_name ?? "Đang tải…"}
+      subtitle={a && (<><SeverityBadge severity={a.severity} /><StatusBadge status={a.status} /><span className="chip">Luật {RULE_TYPE_LABEL[a.rule_type] ?? a.rule_type}</span><span className="faint" style={{ fontSize: 12 }}>#{a.id}</span></>)}
       actions={
         <div className="row">
-          <button className="btn btn-sm" disabled={exporting} onClick={() => exportReport("markdown")}>⇩ Report .md</button>
+          <button className="btn btn-sm" disabled={exporting} onClick={() => exportReport("markdown")}>⇩ Báo cáo .md</button>
           <button className="btn btn-sm" disabled={exporting} onClick={() => exportReport("json")}>⇩ .json</button>
         </div>
       }
@@ -192,20 +192,20 @@ function AlertDrawer({ id, onClose }: { id: string; onClose: () => void }) {
           <section>
             <p className={styles.summary}>{a.summary}</p>
             <dl className={styles.meta}>
-              <div><dt>Entity</dt><dd className="mono">{a.group_by.join("+")} = {a.group_value}</dd></div>
-              <div><dt>Matched events</dt><dd>{a.event_count}</dd></div>
-              <div><dt>First event</dt><dd>{fmtTime(a.first_event_at)}</dd></div>
-              <div><dt>Last event</dt><dd>{fmtTime(a.last_event_at)}</dd></div>
-              <div><dt>Raised</dt><dd>{fmtTime(a.created_at)}</dd></div>
-              <div><dt>Assignee</dt><dd>{a.assignee ?? "unassigned"}</dd></div>
-              <div><dt>Tactics</dt><dd>{a.mitre_tactics.join(", ") || "—"}</dd></div>
-              <div><dt>Techniques</dt><dd className="row" style={{ gap: 4 }}>{a.mitre_techniques.map((t) => <MitreChip key={t} technique={t} />)}</dd></div>
+              <div><dt>Đối tượng</dt><dd className="mono">{a.group_by.join("+")} = {a.group_value}</dd></div>
+              <div><dt>Số sự kiện khớp</dt><dd>{a.event_count}</dd></div>
+              <div><dt>Sự kiện đầu tiên</dt><dd>{fmtTime(a.first_event_at)}</dd></div>
+              <div><dt>Sự kiện cuối cùng</dt><dd>{fmtTime(a.last_event_at)}</dd></div>
+              <div><dt>Thời điểm cảnh báo</dt><dd>{fmtTime(a.created_at)}</dd></div>
+              <div><dt>Người xử lý</dt><dd>{a.assignee ?? "chưa phân công"}</dd></div>
+              <div><dt>Giai đoạn tấn công</dt><dd>{a.mitre_tactics.map(tacticLabel).join(", ") || "—"}</dd></div>
+              <div><dt>Kỹ thuật MITRE</dt><dd className="row" style={{ gap: 4 }}>{a.mitre_techniques.map((t) => <MitreChip key={t} technique={t} />)}</dd></div>
             </dl>
           </section>
 
           <section className="panel">
-            <div className="panel-title">Triage</div>
-            <textarea className="input" rows={3} placeholder="Analyst notes — findings, containment steps, escalation…" value={note} onChange={(e) => setNote(e.target.value)} style={{ width: "100%" }} maxLength={5000} />
+            <div className="panel-title">Xử lý cảnh báo</div>
+            <textarea className="input" rows={3} placeholder="Ghi chú của analyst — phát hiện gì, đã ngăn chặn thế nào, có chuyển lên Tier 2 không…" value={note} onChange={(e) => setNote(e.target.value)} style={{ width: "100%" }} maxLength={5000} />
             <div className="row" style={{ marginTop: 10 }}>
               {(a.allowed_transitions ?? []).map((s) => (
                 <button key={s} className={`${TRANSITION_STYLE[s] ?? "btn"} btn-sm`} disabled={transition.isPending} onClick={() => transition.mutate(s)}>
@@ -213,15 +213,15 @@ function AlertDrawer({ id, onClose }: { id: string; onClose: () => void }) {
                 </button>
               ))}
               <span className="spacer" />
-              <button className="btn btn-sm" disabled={!note.trim() || addNote.isPending} onClick={() => addNote.mutate()}>Add note</button>
+              <button className="btn btn-sm" disabled={!note.trim() || addNote.isPending} onClick={() => addNote.mutate()}>Thêm ghi chú</button>
             </div>
             {error && <div className="error-text" style={{ marginTop: 8 }}>{error}</div>}
           </section>
 
           <section className={styles.twoCol}>
             <div>
-              <h3 className={styles.h3}>Analyst notes ({a.analyst_notes.length})</h3>
-              {a.analyst_notes.length === 0 && <div className="faint">No notes yet.</div>}
+              <h3 className={styles.h3}>Ghi chú ({a.analyst_notes.length})</h3>
+              {a.analyst_notes.length === 0 && <div className="faint">Chưa có ghi chú.</div>}
               {[...a.analyst_notes].reverse().map((n, i) => (
                 <div key={i} className={styles.note}>
                   <div className="row" style={{ fontSize: 12 }}><strong>{n.author}</strong><span className="faint">{fmtTime(n.created_at)}</span></div>
@@ -230,12 +230,12 @@ function AlertDrawer({ id, onClose }: { id: string; onClose: () => void }) {
               ))}
             </div>
             <div>
-              <h3 className={styles.h3}>Status history</h3>
+              <h3 className={styles.h3}>Lịch sử trạng thái</h3>
               <ul className={styles.history}>
                 {a.status_history.map((h, i) => (
                   <li key={i}>
                     <StatusBadge status={h.to} />
-                    <span className="faint" style={{ fontSize: 12 }}>by {h.actor} · {fmtTime(h.at)}</span>
+                    <span className="faint" style={{ fontSize: 12 }}>bởi {h.actor} · {fmtTime(h.at)}</span>
                   </li>
                 ))}
               </ul>
@@ -243,7 +243,7 @@ function AlertDrawer({ id, onClose }: { id: string; onClose: () => void }) {
           </section>
 
           <section>
-            <h3 className={styles.h3}>Event timeline ({events.data?.items.length ?? "…"})</h3>
+            <h3 className={styles.h3}>Dòng thời gian sự kiện ({events.data?.items.length ?? "…"})</h3>
             {events.isLoading ? <div className="skeleton" style={{ height: 120 }} /> : <EventTimeline events={events.data?.items ?? []} />}
           </section>
         </div>

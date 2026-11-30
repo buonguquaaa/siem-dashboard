@@ -5,7 +5,7 @@ import { api, errorMessage } from "@/api/client";
 import type { Paginated, Scenario, ScenarioRun } from "@/api/types";
 import { MitreChip, SeverityBadge } from "@/components/Badges";
 import { PageHeader } from "@/components/Layout";
-import { fmtTime, timeAgo } from "@/utils/format";
+import { RUN_STATUS_LABEL, SOURCE_LABEL, fmtTime, tacticLabel, timeAgo } from "@/utils/format";
 import styles from "./ScenariosPage.module.css";
 
 const SPEEDS = [0.5, 1, 2, 5];
@@ -56,11 +56,11 @@ export default function ScenariosPage() {
   return (
     <>
       <PageHeader
-        title="Attack Scenarios"
-        subtitle="MITRE ATT&CK playbooks (YAML) replayed through the real ingestion pipeline. Watch the correlation engine raise alerts live."
+        title="Mô phỏng tấn công"
+        subtitle="Các kịch bản tấn công theo MITRE ATT&CK (file YAML) được phát vào hệ thống như log thật. Xem hệ thống phát hiện và sinh cảnh báo ngay khi chạy."
       >
         <label className="row faint" style={{ fontSize: 12, gap: 6 }}>
-          Speed
+          Tốc độ
           <select className="select" value={speed} onChange={(e) => setSpeed(Number(e.target.value))}>
             {SPEEDS.map((s) => <option key={s} value={s}>{s}×</option>)}
           </select>
@@ -73,21 +73,21 @@ export default function ScenariosPage() {
           <div className="row">
             <span className={styles.liveDot} data-status={run.data.status} />
             <strong>{run.data.scenario_name}</strong>
-            <span className="chip">{run.data.status}</span>
-            <span className="faint" style={{ fontSize: 12 }}>started {timeAgo(run.data.started_at)} by {run.data.started_by}</span>
+            <span className="chip">{RUN_STATUS_LABEL[run.data.status] ?? run.data.status}</span>
+            <span className="faint" style={{ fontSize: 12 }}>bắt đầu {timeAgo(run.data.started_at)} bởi {run.data.started_by}</span>
             <span className="spacer" />
-            {ACTIVE.has(run.data.status) && <button className="btn btn-sm btn-danger" onClick={() => cancel.mutate(run.data!.id)}>■ Stop</button>}
-            <button className="btn btn-sm btn-ghost" onClick={() => setRunId(null)}>Hide</button>
+            {ACTIVE.has(run.data.status) && <button className="btn btn-sm btn-danger" onClick={() => cancel.mutate(run.data!.id)}>■ Dừng</button>}
+            <button className="btn btn-sm btn-ghost" onClick={() => setRunId(null)}>Ẩn</button>
           </div>
           <div className="progress" style={{ margin: "12px 0 6px" }}><div style={{ width: `${Math.round(run.data.progress * 100)}%` }} /></div>
           <div className="row faint" style={{ fontSize: 12 }}>
-            <span>{run.data.events_sent} / {run.data.total_events} events injected</span>
-            {run.data.current_step && <span>· step: <b className="muted">{run.data.current_step}</b></span>}
+            <span>Đã phát {run.data.events_sent} / {run.data.total_events} sự kiện</span>
+            {run.data.current_step && <span>· bước: <b className="muted">{run.data.current_step}</b></span>}
             {Object.entries(run.data.variables).map(([k, v]) => <span key={k} className="chip">{k}={String(v)}</span>)}
           </div>
           <div className={styles.liveGrid}>
             <div>
-              <h3 className={styles.h3}>Expected detections</h3>
+              <h3 className={styles.h3}>Luật cần phát hiện được</h3>
               <ul className={styles.checklist}>
                 {activeScenario?.expected_rules.map((r) => (
                   <li key={r} data-hit={firedRules.has(r)}>
@@ -98,15 +98,15 @@ export default function ScenariosPage() {
               </ul>
             </div>
             <div>
-              <h3 className={styles.h3}>Alerts raised ({run.data.alerts?.length ?? 0})</h3>
+              <h3 className={styles.h3}>Cảnh báo đã sinh ({run.data.alerts?.length ?? 0})</h3>
               {(run.data.alerts ?? []).length === 0 &&
                 (ACTIVE.has(run.data.status) ? (
-                  <div className="faint">Waiting for correlation…</div>
+                  <div className="faint">Đang chờ hệ thống phân tích…</div>
                 ) : (
                   <div className="faint" style={{ fontSize: 13 }}>
-                    No new alerts. If this playbook ran recently, its rules are still in <b>cooldown</b> for the same entities
-                    (e.g. host <code>{String(run.data.variables.host ?? "")}</code>), so duplicates are suppressed by design — see the
-                    rule's cooldown setting.
+                    Không có cảnh báo mới. Nếu kịch bản này vừa chạy gần đây, các luật vẫn đang trong thời gian <b>chống lặp</b>
+                    (cooldown) cho cùng đối tượng (ví dụ máy <code>{String(run.data.variables.host ?? "")}</code>) nên cảnh báo trùng
+                    bị chặn — đây là thiết kế để tránh spam. Có thể đợi hết thời gian chống lặp hoặc khởi động lại worker.
                   </div>
                 ))}
               <div className={styles.alertList}>
@@ -138,7 +138,7 @@ export default function ScenariosPage() {
                 <div key={m.technique} className={styles.chainItem}>
                   {i > 0 && <span className={styles.arrow}>→</span>}
                   <div>
-                    <div className="faint" style={{ fontSize: 10.5, textTransform: "uppercase", letterSpacing: "0.05em" }}>{m.tactic}</div>
+                    <div className="faint" style={{ fontSize: 10.5, textTransform: "uppercase", letterSpacing: "0.05em" }} title={m.tactic}>{tacticLabel(m.tactic)}</div>
                     <MitreChip technique={m.technique} />
                     <div style={{ fontSize: 11.5 }}>{m.name}</div>
                   </div>
@@ -146,41 +146,41 @@ export default function ScenariosPage() {
               ))}
             </div>
             <details>
-              <summary className="faint" style={{ cursor: "pointer", fontSize: 12 }}>{s.steps_summary.length} steps · {s.total_events} events · ~{Math.ceil(s.estimated_seconds / speed)}s at {speed}×</summary>
+              <summary className="faint" style={{ cursor: "pointer", fontSize: 12 }}>{s.steps_summary.length} bước · {s.total_events} sự kiện · khoảng {Math.ceil(s.estimated_seconds / speed)} giây ở tốc độ {speed}×</summary>
               <ol className={styles.steps}>
                 {s.steps_summary.map((st, i) => (
                   <li key={i}>
-                    <span className="chip">{st.source_type}</span> {st.name} {st.repeat > 1 && <span className="faint">×{st.repeat}</span>}
+                    <span className="chip" title={SOURCE_LABEL[st.source_type]}>{st.source_type}</span> {st.name} {st.repeat > 1 && <span className="faint">×{st.repeat}</span>}
                   </li>
                 ))}
               </ol>
             </details>
             <div className="spacer" />
-            <button className="btn btn-primary" disabled={start.isPending} onClick={() => start.mutate(s.id)}>▶ Run simulation</button>
+            <button className="btn btn-primary" disabled={start.isPending} onClick={() => start.mutate(s.id)}>▶ Chạy mô phỏng</button>
           </article>
         ))}
       </div>
 
       <section className="panel" style={{ marginTop: 16 }}>
-        <div className="panel-title">Recent runs</div>
+        <div className="panel-title">Các lần chạy gần đây</div>
         {runs.data?.items.length ? (
           <table className="table">
-            <thead><tr><th>Scenario</th><th>Status</th><th>Events</th><th>Started</th><th>By</th><th /></tr></thead>
+            <thead><tr><th>Kịch bản</th><th>Trạng thái</th><th>Sự kiện</th><th>Bắt đầu</th><th>Người chạy</th><th /></tr></thead>
             <tbody>
               {runs.data.items.map((r) => (
                 <tr key={r.id}>
                   <td>{r.scenario_name}</td>
-                  <td><span className="chip">{r.status}</span></td>
+                  <td><span className="chip">{RUN_STATUS_LABEL[r.status] ?? r.status}</span></td>
                   <td>{r.events_sent} / {r.total_events}</td>
                   <td className="faint">{fmtTime(r.started_at)}</td>
                   <td className="faint">{r.started_by}</td>
-                  <td><button className="btn btn-sm btn-ghost" onClick={() => setRunId(r.id)}>View</button></td>
+                  <td><button className="btn btn-sm btn-ghost" onClick={() => setRunId(r.id)}>Xem</button></td>
                 </tr>
               ))}
             </tbody>
           </table>
         ) : (
-          <div className="empty">No simulations run yet.</div>
+          <div className="empty">Chưa chạy kịch bản nào.</div>
         )}
       </section>
     </>

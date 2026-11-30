@@ -417,8 +417,8 @@ class CorrelationEngine:
         return self._fire(
             rule, key, ts, matched_event_ids=[e for _, e in items], first_event_at=items[0][0],
             last_event_at=items[-1][0],
-            summary=f"{len(items)} matching events for {'+'.join(rule.group_by)}={group} "
-                    f"within {rule.window_seconds}s (threshold {rule.count})",
+            summary=f"{len(items)} sự kiện khớp cho {'+'.join(rule.group_by)}={group} "
+                    f"trong {rule.window_seconds} giây (ngưỡng {rule.count})",
             context={"count": len(items), "threshold": rule.count},
         )
 
@@ -440,8 +440,8 @@ class CorrelationEngine:
         return self._fire(
             rule, key, ts, matched_event_ids=[e for _, e, _ in items], first_event_at=items[0][0],
             last_event_at=items[-1][0],
-            summary=f"{'+'.join(rule.group_by)}={group} touched {len(distinct)} distinct "
-                    f"{rule.target_field} values within {rule.window_seconds}s (threshold {rule.distinct_threshold})",
+            summary=f"{'+'.join(rule.group_by)}={group} có {len(distinct)} giá trị {rule.target_field} "
+                    f"khác nhau trong {rule.window_seconds} giây (ngưỡng {rule.distinct_threshold})",
             context={"distinct_count": len(distinct), "target_field": rule.target_field,
                      "distinct_values": values[:100]},
         )
@@ -497,8 +497,8 @@ class CorrelationEngine:
             return self._fire(
                 rule, key, ts, matched_event_ids=[e for _, e, _ in st.events], first_event_at=st.started_at,
                 last_event_at=ts,
-                summary=f"Sequence completed for {'+'.join(rule.group_by)}={group}: {path} "
-                        f"in {int((ts - st.started_at).total_seconds())}s",
+                summary=f"Hoàn tất chuỗi hành vi cho {'+'.join(rule.group_by)}={group}: {path} "
+                        f"trong {int((ts - st.started_at).total_seconds())} giây",
                 context={"steps": [{"name": s.name, "count": c} for s, c in zip(rule.steps, st.counts)]},
             )
         return None

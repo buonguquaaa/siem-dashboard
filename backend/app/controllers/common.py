@@ -13,7 +13,7 @@ M = TypeVar("M", bound=BaseModel)
 def parse_body(model: type[M]) -> M:
     data = request.get_json(silent=True)
     if data is None:
-        raise APIError(400, "bad_request", "Expected a JSON body")
+        raise APIError(400, "bad_request", "Request phải có nội dung JSON")
     return model.model_validate(data)
 
 
@@ -22,7 +22,7 @@ def pagination() -> tuple[int, int]:
         page = max(1, int(request.args.get("page", 1)))
         size = min(200, max(1, int(request.args.get("page_size", 50))))
     except ValueError as exc:
-        raise APIError(400, "bad_request", "page and page_size must be integers") from exc
+        raise APIError(400, "bad_request", "page và page_size phải là số nguyên") from exc
     return page, size
 
 

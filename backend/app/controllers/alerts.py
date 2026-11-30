@@ -103,4 +103,4 @@ def export_report(alert_id: str):
     if fmt in {"md", "markdown"}:
         return Response(render_markdown(report), mimetype="text/markdown; charset=utf-8",
                         headers={"Content-Disposition": f'attachment; filename="{fname}.md"'})
-    raise APIError(400, "bad_request", "format must be markdown or json")
+    raise APIError(400, "bad_request", "Định dạng phải là markdown hoặc json")

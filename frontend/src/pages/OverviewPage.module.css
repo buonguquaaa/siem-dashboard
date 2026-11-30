@@ -32,7 +32,7 @@
 .segment .on { background: var(--accent-soft); color: var(--accent); }
 
 .legend { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; font-size: 12px; margin-top: 6px; }
-.legend div { display: flex; align-items: center; gap: 6px; text-transform: capitalize; }
+.legend div { display: flex; align-items: center; gap: 6px; }
 .legend span { width: 8px; height: 8px; border-radius: 2px; }
 .legend b { margin-left: auto; font-variant-numeric: tabular-nums; }
 .legend em { font-style: normal; font-size: 10px; }

@@ -12,5 +12,5 @@ bp = Blueprint("dashboard", __name__)
 def dashboard_summary():
     rng = request.args.get("range", "24h")
     if rng not in RANGES:
-        raise APIError(400, "bad_request", f"range must be one of {list(RANGES)}")
+        raise APIError(400, "bad_request", f"Khoảng thời gian phải là một trong {list(RANGES)}")
     return jsonify(summary(rng))

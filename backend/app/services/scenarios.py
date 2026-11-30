@@ -182,7 +182,7 @@ def start_run(sc: Scenario, user: str, overrides: dict[str, Any] | None = None, 
     with _RUN_LOCK:
         active = [rid for rid, ev in _RUNS.items() if not ev.is_set()]
         if len(active) >= MAX_CONCURRENT_RUNS:
-            raise APIError(429, "too_many_runs", f"At most {MAX_CONCURRENT_RUNS} simulations can run at once")
+            raise APIError(429, "too_many_runs", f"Chỉ chạy được tối đa {MAX_CONCURRENT_RUNS} kịch bản cùng lúc")
         variables = _resolve_variables(sc.variables, overrides)
         run = ScenarioRun(scenario_id=sc.id, scenario_name=sc.name, status="pending", total_events=sc.total_events,
                           variables=variables, started_by=user)

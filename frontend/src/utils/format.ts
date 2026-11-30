@@ -1,4 +1,4 @@
-import type { AlertStatus, Severity } from "@/api/types";
+import type { AlertStatus, RuleType, Severity } from "@/api/types";
 
 export const SEVERITIES: Severity[] = ["critical", "high", "medium", "low", "info"];
 export const STATUSES: AlertStatus[] = ["new", "acknowledged", "investigating", "resolved", "false_positive"];
@@ -12,17 +12,68 @@ export const SEVERITY_COLOR: Record<Severity, string> = {
   info: "var(--sev-info)",
 };
 
-export const STATUS_LABEL: Record<AlertStatus, string> = {
-  new: "New",
-  acknowledged: "Acknowledged",
-  investigating: "Investigating",
-  resolved: "Resolved",
-  false_positive: "False positive",
+export const SEVERITY_LABEL: Record<Severity, string> = {
+  critical: "Nghiêm trọng",
+  high: "Cao",
+  medium: "Trung bình",
+  low: "Thấp",
+  info: "Thông tin",
 };
 
-const dtf = new Intl.DateTimeFormat(undefined, {
+export const STATUS_LABEL: Record<AlertStatus, string> = {
+  new: "Mới",
+  acknowledged: "Đã tiếp nhận",
+  investigating: "Đang điều tra",
+  resolved: "Đã xử lý",
+  false_positive: "Cảnh báo sai",
+};
+
+export const RULE_TYPE_LABEL: Record<RuleType, string> = {
+  threshold: "Ngưỡng",
+  sequence: "Chuỗi",
+  aggregation: "Tổng hợp",
+};
+
+export const SOURCE_LABEL: Record<string, string> = {
+  firewall: "Tường lửa",
+  ids: "IDS (Suricata)",
+  auth: "Xác thực (auth.log)",
+  endpoint: "Máy trạm",
+  dns: "DNS",
+  proxy: "Proxy web",
+  generic: "Khác",
+};
+
+export const RUN_STATUS_LABEL: Record<string, string> = {
+  pending: "Đang chờ",
+  running: "Đang chạy",
+  completed: "Hoàn tất",
+  failed: "Lỗi",
+  cancelled: "Đã dừng",
+};
+
+/** MITRE ATT&CK tactic names in Vietnamese (official English name kept in tooltips). */
+export const TACTIC_LABEL: Record<string, string> = {
+  "Reconnaissance": "Trinh sát",
+  "Initial Access": "Xâm nhập ban đầu",
+  "Execution": "Thực thi",
+  "Persistence": "Duy trì truy cập",
+  "Privilege Escalation": "Nâng quyền",
+  "Defense Evasion": "Né tránh phòng thủ",
+  "Credential Access": "Đánh cắp thông tin đăng nhập",
+  "Discovery": "Khám phá hệ thống",
+  "Lateral Movement": "Di chuyển ngang",
+  "Collection": "Thu thập dữ liệu",
+  "Command and Control": "Điều khiển từ xa (C2)",
+  "Command And Control": "Điều khiển từ xa (C2)",
+  "Exfiltration": "Đánh cắp dữ liệu ra ngoài",
+  "Impact": "Phá hoại",
+};
+export const tacticLabel = (t: string) => TACTIC_LABEL[t] ?? t;
+
+const dtf = new Intl.DateTimeFormat("vi-VN", {
   year: "numeric",
-  month: "short",
+  month: "2-digit",
   day: "2-digit",
   hour: "2-digit",
   minute: "2-digit",
@@ -39,22 +90,28 @@ export function fmtTime(iso: string | null | undefined): string {
 export function timeAgo(iso: string | null | undefined): string {
   if (!iso) return "—";
   const s = Math.round((Date.now() - new Date(iso).getTime()) / 1000);
-  if (s < 5) return "just now";
-  if (s < 60) return `${s}s ago`;
-  if (s < 3600) return `${Math.floor(s / 60)}m ago`;
-  if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
-  return `${Math.floor(s / 86400)}d ago`;
+  if (s < 5) return "vừa xong";
+  if (s < 60) return `${s} giây trước`;
+  if (s < 3600) return `${Math.floor(s / 60)} phút trước`;
+  if (s < 86400) return `${Math.floor(s / 3600)} giờ trước`;
+  return `${Math.floor(s / 86400)} ngày trước`;
 }
 
 export function fmtNumber(n: number | null | undefined): string {
-  return n === null || n === undefined ? "—" : new Intl.NumberFormat().format(n);
+  return n === null || n === undefined ? "—" : new Intl.NumberFormat("vi-VN").format(n);
 }
 
 export function fmtDuration(seconds: number | null | undefined): string {
   if (seconds === null || seconds === undefined) return "—";
-  if (seconds < 60) return `${Math.round(seconds)}s`;
-  if (seconds < 3600) return `${Math.round(seconds / 60)}m`;
-  return `${(seconds / 3600).toFixed(1)}h`;
+  if (seconds < 60) return `${Math.round(seconds)} giây`;
+  if (seconds < 3600) return `${Math.round(seconds / 60)} phút`;
+  return `${(seconds / 3600).toFixed(1)} giờ`;
+}
+
+export function fmtWindow(seconds: number): string {
+  if (seconds % 3600 === 0) return `${seconds / 3600} giờ`;
+  if (seconds >= 60 && seconds % 60 === 0) return `${seconds / 60} phút`;
+  return `${seconds} giây`;
 }
 
 export function mitreUrl(technique: string): string {

@@ -254,8 +254,8 @@ class TestAlerts:
         md = client.get(f"/api/v1/alerts/{aid}/report?format=markdown", headers=analyst_headers)
         text = md.data.decode()
         assert md.status_code == 200 and md.mimetype == "text/markdown"
-        assert "# Incident Report — SSH Brute Force" in text and "203.0.113.50" in text and "T1110.001" in text
-        assert "Recommended Response Actions" in text
+        assert "# Báo cáo sự cố — SSH Brute Force" in text and "203.0.113.50" in text and "T1110.001" in text
+        assert "Khuyến nghị xử lý" in text
         js = client.get(f"/api/v1/alerts/{aid}/report?format=json", headers=analyst_headers).get_json()
         assert js["iocs"]["source_ips"] == ["203.0.113.50"] and len(js["timeline"]) == 10
         assert client.get(f"/api/v1/alerts/{aid}/report?format=pdf", headers=analyst_headers).status_code == 400

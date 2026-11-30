@@ -19,10 +19,11 @@ import { api } from "@/api/client";
 import type { DashboardSummary, Severity } from "@/api/types";
 import { MitreChip, SeverityBadge, StatusBadge } from "@/components/Badges";
 import { PageHeader } from "@/components/Layout";
-import { SEVERITIES, SEVERITY_COLOR, fmtDuration, fmtNumber, timeAgo } from "@/utils/format";
+import { SEVERITIES, SEVERITY_COLOR, SEVERITY_LABEL, SOURCE_LABEL, STATUS_LABEL, fmtDuration, fmtNumber, tacticLabel, timeAgo } from "@/utils/format";
 import styles from "./OverviewPage.module.css";
 
 const RANGES = ["1h", "6h", "24h", "7d"] as const;
+const RANGE_LABEL: Record<(typeof RANGES)[number], string> = { "1h": "1 giờ", "6h": "6 giờ", "24h": "24 giờ", "7d": "7 ngày" };
 // Recharts needs concrete colors (CSS variables do not resolve inside SVG fill attributes everywhere).
 const HEX: Record<Severity, string> = { critical: "#ef4444", high: "#f97316", medium: "#eab308", low: "#3b82f6", info: "#64748b" };
 const tooltipStyle = { background: "#111823", border: "1px solid #2f3f57", borderRadius: 8, fontSize: 12 };
@@ -52,17 +53,17 @@ export default function OverviewPage() {
 
   return (
     <>
-      <PageHeader title="Security Overview" subtitle="Real-time posture across all ingested telemetry and correlation alerts.">
+      <PageHeader title="Tổng quan an ninh" subtitle="Tình hình an ninh theo thời gian thực: toàn bộ log đã thu thập và các cảnh báo do hệ thống tương quan phát hiện.">
         <div className={styles.segment}>
           {RANGES.map((r) => (
             <button key={r} className={r === range ? styles.on : ""} onClick={() => setRange(r)}>
-              {r}
+              {RANGE_LABEL[r]}
             </button>
           ))}
         </div>
       </PageHeader>
 
-      {error && <div className="panel error-text">Failed to load dashboard: {String(error)}</div>}
+      {error && <div className="panel error-text">Không tải được dữ liệu tổng quan: {String(error)}</div>}
       {isLoading || !data ? (
         <div className={styles.kpis}>
           {Array.from({ length: 5 }).map((_, i) => (
@@ -72,16 +73,16 @@ export default function OverviewPage() {
       ) : (
         <>
           <div className={styles.kpis}>
-            <Kpi label="Total events" value={fmtNumber(data.kpis.total_events)} hint={`${fmtNumber(data.kpis.events_in_range)} in last ${range}`} />
-            <Kpi label="Open alerts" value={fmtNumber(data.kpis.open_alerts)} hint={`${fmtNumber(data.kpis.alerts_in_range)} raised in ${range}`} tone="var(--accent)" />
-            <Kpi label="Critical / High open" value={fmtNumber(data.kpis.critical_high_open)} hint="needs Tier-1 triage" tone="var(--sev-critical)" />
-            <Kpi label="Active rules" value={`${data.kpis.active_rules} / ${data.kpis.total_rules}`} hint="threshold · sequence · aggregation" tone="var(--ok)" />
-            <Kpi label="MTTA" value={fmtDuration(data.kpis.mtta_seconds)} hint="mean time to acknowledge" tone="var(--warn)" />
+            <Kpi label="Tổng số sự kiện" value={fmtNumber(data.kpis.total_events)} hint={`${fmtNumber(data.kpis.events_in_range)} trong ${RANGE_LABEL[range]} qua`} />
+            <Kpi label="Cảnh báo chưa xử lý" value={fmtNumber(data.kpis.open_alerts)} hint={`${fmtNumber(data.kpis.alerts_in_range)} cảnh báo mới trong ${RANGE_LABEL[range]}`} tone="var(--accent)" />
+            <Kpi label="Nghiêm trọng / Cao" value={fmtNumber(data.kpis.critical_high_open)} hint="cần analyst xử lý gấp" tone="var(--sev-critical)" />
+            <Kpi label="Luật đang bật" value={`${data.kpis.active_rules} / ${data.kpis.total_rules}`} hint="ngưỡng · chuỗi · tổng hợp" tone="var(--ok)" />
+            <Kpi label="Thời gian tiếp nhận TB" value={fmtDuration(data.kpis.mtta_seconds)} hint="MTTA: trung bình từ lúc có cảnh báo đến lúc được tiếp nhận" tone="var(--warn)" />
           </div>
 
           <div className={styles.grid}>
             <section className={`panel ${styles.wide}`}>
-              <div className="panel-title">Event timeline by severity</div>
+              <div className="panel-title">Số sự kiện theo thời gian và mức độ</div>
               <ResponsiveContainer width="100%" height={260}>
                 <AreaChart data={data.timeline} margin={{ left: -16, right: 8, top: 4 }}>
                   <CartesianGrid stroke="#1e293b" vertical={false} />
@@ -89,20 +90,20 @@ export default function OverviewPage() {
                   <YAxis stroke="#6b7a90" fontSize={11} allowDecimals={false} />
                   <Tooltip contentStyle={tooltipStyle} labelFormatter={(t) => new Date(String(t)).toLocaleString()} />
                   {[...SEVERITIES].reverse().map((s) => (
-                    <Area key={s} type="monotone" dataKey={s} stackId="1" stroke={HEX[s]} fill={HEX[s]} fillOpacity={0.35} isAnimationActive={false} />
+                    <Area key={s} type="monotone" dataKey={s} name={SEVERITY_LABEL[s]} stackId="1" stroke={HEX[s]} fill={HEX[s]} fillOpacity={0.35} isAnimationActive={false} />
                   ))}
                 </AreaChart>
               </ResponsiveContainer>
             </section>
 
             <section className="panel">
-              <div className="panel-title">Alert severity ({range})</div>
+              <div className="panel-title">Cảnh báo theo mức độ ({RANGE_LABEL[range]})</div>
               {data.severity_breakdown.alerts.every((s) => s.count === 0) ? (
-                <div className="empty">No alerts in this range</div>
+                <div className="empty">Không có cảnh báo trong khoảng thời gian này</div>
               ) : (
                 <ResponsiveContainer width="100%" height={220}>
                   <PieChart>
-                    <Pie data={data.severity_breakdown.alerts.filter((s) => s.count)} dataKey="count" nameKey="severity" innerRadius={55} outerRadius={85} paddingAngle={2} isAnimationActive={false}>
+                    <Pie data={data.severity_breakdown.alerts.filter((s) => s.count).map((s) => ({ ...s, label: SEVERITY_LABEL[s.severity] }))} dataKey="count" nameKey="label" innerRadius={55} outerRadius={85} paddingAngle={2} isAnimationActive={false}>
                       {data.severity_breakdown.alerts.filter((s) => s.count).map((s) => (
                         <Cell key={s.severity} fill={HEX[s.severity]} stroke="none" />
                       ))}
@@ -115,25 +116,25 @@ export default function OverviewPage() {
                 {data.severity_breakdown.events.map((s) => (
                   <div key={s.severity}>
                     <span style={{ background: SEVERITY_COLOR[s.severity] }} />
-                    {s.severity}
+                    {SEVERITY_LABEL[s.severity]}
                     <b>{fmtNumber(s.count)}</b>
-                    <em className="faint">events</em>
+                    <em className="faint">sự kiện</em>
                   </div>
                 ))}
               </div>
             </section>
 
             <section className="panel">
-              <div className="panel-title">Top attacker source IPs</div>
+              <div className="panel-title">IP nghi tấn công nhiều nhất</div>
               {data.top_sources.length === 0 ? (
-                <div className="empty">No suspicious sources yet</div>
+                <div className="empty">Chưa có IP đáng ngờ</div>
               ) : (
                 <table className="table">
                   <thead>
                     <tr>
-                      <th>Source IP</th>
-                      <th>Events</th>
-                      <th>Activity</th>
+                      <th>IP nguồn</th>
+                      <th>Sự kiện</th>
+                      <th>Hoạt động</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -161,17 +162,17 @@ export default function OverviewPage() {
             </section>
 
             <section className="panel">
-              <div className="panel-title">MITRE ATT&amp;CK tactics ({range})</div>
+              <div className="panel-title">Giai đoạn tấn công MITRE ATT&amp;CK ({RANGE_LABEL[range]})</div>
               {data.mitre_tactics.length === 0 ? (
-                <div className="empty">No tactics observed — run an attack scenario</div>
+                <div className="empty">Chưa ghi nhận — hãy chạy thử một kịch bản tấn công</div>
               ) : (
                 <>
                   <ResponsiveContainer width="100%" height={Math.max(140, data.mitre_tactics.length * 30)}>
-                    <BarChart data={data.mitre_tactics} layout="vertical" margin={{ left: 40, right: 16 }}>
+                    <BarChart data={data.mitre_tactics.map((t) => ({ ...t, label: tacticLabel(t.tactic) }))} layout="vertical" margin={{ left: 40, right: 16 }}>
                       <XAxis type="number" hide allowDecimals={false} />
-                      <YAxis type="category" dataKey="tactic" stroke="#9aa8bc" fontSize={11} width={130} />
+                      <YAxis type="category" dataKey="label" stroke="#9aa8bc" fontSize={11} width={150} />
                       <Tooltip contentStyle={tooltipStyle} cursor={{ fill: "rgba(56,189,248,0.06)" }} />
-                      <Bar dataKey="alerts" fill="#38bdf8" radius={[0, 4, 4, 0]} isAnimationActive={false} />
+                      <Bar dataKey="alerts" name="Cảnh báo" fill="#38bdf8" radius={[0, 4, 4, 0]} isAnimationActive={false} />
                     </BarChart>
                   </ResponsiveContainer>
                   <div className="row" style={{ marginTop: 8 }}>
@@ -185,10 +186,10 @@ export default function OverviewPage() {
 
             <section className="panel">
               <div className="panel-title">
-                Recent alerts <Link to="/alerts" style={{ textTransform: "none", letterSpacing: 0 }}>View all →</Link>
+                Cảnh báo gần đây <Link to="/alerts" style={{ textTransform: "none", letterSpacing: 0 }}>Xem tất cả →</Link>
               </div>
               {data.recent_alerts.length === 0 ? (
-                <div className="empty">Quiet so far. Start a simulation from Attack Scenarios.</div>
+                <div className="empty">Chưa có gì. Hãy vào “Mô phỏng tấn công” để chạy thử.</div>
               ) : (
                 <div className={styles.recent}>
                   {data.recent_alerts.map((a) => (
@@ -209,21 +210,21 @@ export default function OverviewPage() {
             </section>
 
             <section className="panel">
-              <div className="panel-title">Triage queue</div>
+              <div className="panel-title">Cảnh báo theo trạng thái xử lý</div>
               <ResponsiveContainer width="100%" height={200}>
-                <BarChart data={data.alert_status} margin={{ left: -20 }}>
+                <BarChart data={data.alert_status.map((s) => ({ ...s, label: STATUS_LABEL[s.status] }))} margin={{ left: -20 }}>
                   <CartesianGrid stroke="#1e293b" vertical={false} />
-                  <XAxis dataKey="status" stroke="#6b7a90" fontSize={10} tickFormatter={(s: string) => s.replace("_", " ")} />
+                  <XAxis dataKey="label" stroke="#6b7a90" fontSize={10} interval={0} />
                   <YAxis stroke="#6b7a90" fontSize={11} allowDecimals={false} />
                   <Tooltip contentStyle={tooltipStyle} cursor={{ fill: "rgba(56,189,248,0.06)" }} />
-                  <Bar dataKey="count" fill="#a78bfa" radius={[4, 4, 0, 0]} isAnimationActive={false} />
+                  <Bar dataKey="count" name="Số cảnh báo" fill="#a78bfa" radius={[4, 4, 0, 0]} isAnimationActive={false} />
                 </BarChart>
               </ResponsiveContainer>
               <div className="row faint" style={{ fontSize: 12, marginTop: 6 }}>
-                Events by source:
+                Sự kiện theo nguồn:
                 {Object.entries(data.events_by_source_type).map(([k, v]) => (
                   <span key={k} className="chip">
-                    {k} {fmtNumber(v)}
+                    {SOURCE_LABEL[k] ?? k}: {fmtNumber(v)}
                   </span>
                 ))}
               </div>

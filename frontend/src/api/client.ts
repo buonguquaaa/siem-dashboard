@@ -37,7 +37,7 @@ async function request<T>(method: string, path: string, body?: unknown, init: Re
   }
   const res = await fetch(`/api/v1${path}`, { ...init, method, headers, body: payload });
   if (res.status === 401 && token) {
-    useAuth.getState().logout("Session expired — please sign in again.");
+    useAuth.getState().logout("Phiên đăng nhập đã hết hạn — vui lòng đăng nhập lại.");
   }
   if (!res.ok) {
     let err: { code?: string; message?: string; details?: unknown } = {};
@@ -63,7 +63,7 @@ export const api = {
   async download(path: string, filename: string) {
     const token = useAuth.getState().token;
     const res = await fetch(`/api/v1${path}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
-    if (!res.ok) throw new ApiError(res.status, "download_failed", "Download failed");
+    if (!res.ok) throw new ApiError(res.status, "download_failed", "Tải file thất bại");
     const blob = await res.blob();
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");

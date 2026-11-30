@@ -53,18 +53,18 @@ def decode_token(token: str, kind: str = "access") -> dict:
         payload = jwt.decode(token, cfg.JWT_SECRET, algorithms=[cfg.JWT_ALGORITHM], issuer="siem-dashboard",
                              options={"require": ["exp", "sub", "typ"]})
     except jwt.ExpiredSignatureError as exc:
-        raise APIError(401, "token_expired", "Token expired") from exc
+        raise APIError(401, "token_expired", "Phiên đăng nhập đã hết hạn") from exc
     except jwt.InvalidTokenError as exc:
-        raise APIError(401, "invalid_token", "Invalid token") from exc
+        raise APIError(401, "invalid_token", "Token không hợp lệ") from exc
     if payload.get("typ") != kind:
-        raise APIError(401, "invalid_token", "Wrong token type")
+        raise APIError(401, "invalid_token", "Sai loại token")
     return payload
 
 
 def _load_user(payload: dict) -> User:
     user = User.objects(id=payload["sub"]).first()
     if not user or not user.is_active:
-        raise APIError(401, "invalid_token", "User not found or disabled")
+        raise APIError(401, "invalid_token", "Tài khoản không tồn tại hoặc đã bị khóa")
     return user
 
 
@@ -76,10 +76,10 @@ def require_auth(*roles: str) -> Callable:
         def wrapper(*args, **kwargs):
             header = request.headers.get("Authorization", "")
             if not header.startswith("Bearer "):
-                raise APIError(401, "unauthorized", "Missing bearer token")
+                raise APIError(401, "unauthorized", "Chưa đăng nhập (thiếu token)")
             user = _load_user(decode_token(header[7:].strip()))
             if roles and user.role not in roles:
-                raise APIError(403, "forbidden", f"Requires role: {', '.join(roles)}")
+                raise APIError(403, "forbidden", f"Cần quyền: {', '.join(roles)}")
             g.user = user
             return fn(*args, **kwargs)
 

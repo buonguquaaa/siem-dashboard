@@ -17,7 +17,7 @@ class IngestRequest(BaseModel):
     @model_validator(mode="after")
     def _one_of(self) -> "IngestRequest":
         if (self.log is None) == (self.logs is None):
-            raise ValueError("provide exactly one of 'log' or 'logs'")
+            raise ValueError("Chỉ gửi một trong hai: 'log' hoặc 'logs'")
         return self
 
     def items(self) -> list[dict[str, Any] | str]:

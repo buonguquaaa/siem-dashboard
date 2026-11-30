@@ -2,7 +2,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { api, errorMessage } from "@/api/client";
 import type { Condition, DryRunResult, Rule, RuleInput, RuleType, SequenceStep } from "@/api/types";
-import { SEVERITIES, fmtNumber, fmtTime } from "@/utils/format";
+import { SEVERITIES, SEVERITY_LABEL, fmtNumber, fmtTime } from "@/utils/format";
 import styles from "./RulesPage.module.css";
 
 const OPS = ["eq", "ne", "in", "not_in", "contains", "not_contains", "regex", "startswith", "endswith", "gt", "gte", "lt", "lte", "exists", "not_exists", "in_cidr", "not_in_cidr"];
@@ -61,7 +61,7 @@ function ConditionList({ value, onChange }: { value: Condition[]; onChange: (c: 
     <div className={styles.conds}>
       {value.map((c, i) => (
         <div key={i} className={styles.condRow}>
-          <input className="input mono" list="rule-fields" placeholder="field" value={c.field ?? ""} onChange={(e) => update(i, { field: e.target.value })} />
+          <input className="input mono" list="rule-fields" placeholder="trường" value={c.field ?? ""} onChange={(e) => update(i, { field: e.target.value })} />
           <select
             className="select"
             value={c.op ?? "eq"}
@@ -71,16 +71,16 @@ function ConditionList({ value, onChange }: { value: Condition[]; onChange: (c: 
           </select>
           <input
             className="input mono"
-            placeholder={LIST_OPS.has(c.op ?? "") ? "a, b, c" : "value"}
+            placeholder={LIST_OPS.has(c.op ?? "") ? "a, b, c" : "giá trị"}
             disabled={c.op === "exists" || c.op === "not_exists"}
             value={valueToText(c)}
             onChange={(e) => update(i, { value: textToValue(c.op ?? "eq", e.target.value) })}
           />
-          <button type="button" className="btn btn-ghost btn-sm" onClick={() => onChange(value.filter((_, j) => j !== i))} aria-label="Remove condition">✕</button>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => onChange(value.filter((_, j) => j !== i))} aria-label="Xóa điều kiện">✕</button>
         </div>
       ))}
       <button type="button" className="btn btn-sm" style={{ alignSelf: "flex-start" }} onClick={() => onChange([...value, { field: "event_type", op: "eq", value: "" }])}>
-        + condition
+        + điều kiện
       </button>
     </div>
   );
@@ -102,7 +102,7 @@ export function RuleEditor({ rule, readOnly, onSaved, onCancel }: { rule: Rule |
     try {
       return { ...form, definition: JSON.parse(jsonText) };
     } catch (e) {
-      throw new Error(`Definition JSON is invalid: ${(e as Error).message}`);
+      throw new Error(`JSON của luật không hợp lệ: ${(e as Error).message}`);
     }
   };
 
@@ -158,59 +158,59 @@ export function RuleEditor({ rule, readOnly, onSaved, onCancel }: { rule: Rule |
       <fieldset disabled={readOnly} className={styles.fieldset}>
         <div className={styles.grid2}>
           <label className="field" style={{ gridColumn: "1 / -1" }}>
-            <span>Name</span>
+            <span>Tên luật</span>
             <input className="input" value={form.name} onChange={(e) => set("name", e.target.value)} required minLength={3} />
           </label>
           <label className="field" style={{ gridColumn: "1 / -1" }}>
-            <span>Description</span>
+            <span>Mô tả</span>
             <textarea className="input" rows={2} value={form.description} onChange={(e) => set("description", e.target.value)} />
           </label>
           <label className="field">
-            <span>Type</span>
+            <span>Loại luật</span>
             <select className="select" value={form.rule_type} onChange={(e) => switchType(e.target.value as RuleType)} disabled={!!rule}>
-              <option value="threshold">threshold — N events ≥ count</option>
-              <option value="sequence">sequence — ordered steps</option>
-              <option value="aggregation">aggregation — distinct values ≥ threshold</option>
+              <option value="threshold">Ngưỡng — đếm số lần ≥ N</option>
+              <option value="sequence">Chuỗi — các bước theo đúng thứ tự</option>
+              <option value="aggregation">Tổng hợp — số giá trị khác nhau ≥ N</option>
             </select>
           </label>
           <label className="field">
-            <span>Severity</span>
+            <span>Mức độ</span>
             <select className="select" value={form.severity} onChange={(e) => set("severity", e.target.value as RuleInput["severity"])}>
-              {SEVERITIES.map((s) => <option key={s}>{s}</option>)}
+              {SEVERITIES.map((s) => <option key={s} value={s}>{SEVERITY_LABEL[s]}</option>)}
             </select>
           </label>
           <label className="field">
-            <span>Group by (comma-separated)</span>
+            <span>Gom nhóm theo (cách nhau bởi dấu phẩy)</span>
             <input className="input mono" list="rule-fields" value={form.group_by.join(", ")} onChange={(e) => set("group_by", csv(e.target.value))} required />
           </label>
           <div className={styles.grid2} style={{ gap: 8 }}>
             <label className="field">
-              <span>Window (s)</span>
+              <span>Cửa sổ thời gian (giây)</span>
               <input className="input" type="number" min={1} value={form.window_seconds} onChange={(e) => set("window_seconds", Number(e.target.value))} />
             </label>
             <label className="field">
-              <span>Cooldown (s)</span>
+              <span>Chống lặp (giây)</span>
               <input className="input" type="number" min={0} value={form.cooldown_seconds} onChange={(e) => set("cooldown_seconds", Number(e.target.value))} />
             </label>
           </div>
           <label className="field">
-            <span>MITRE tactics</span>
+            <span>MITRE tactic</span>
             <input className="input" placeholder="Credential Access, Discovery" value={form.mitre_tactics.join(", ")} onChange={(e) => set("mitre_tactics", csv(e.target.value))} />
           </label>
           <label className="field">
-            <span>MITRE techniques</span>
+            <span>MITRE technique</span>
             <input className="input mono" placeholder="T1110.001, T1046" value={form.mitre_techniques.join(", ")} onChange={(e) => set("mitre_techniques", csv(e.target.value))} />
           </label>
         </div>
 
         <div className={styles.defHead}>
-          <h3>Detection logic</h3>
-          <button type="button" className="btn btn-ghost btn-sm" onClick={toggleJson}>{jsonMode ? "Visual editor" : "{ } JSON"}</button>
+          <h3>Logic phát hiện</h3>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={toggleJson}>{jsonMode ? "Giao diện trực quan" : "{ } Sửa JSON"}</button>
         </div>
         {jsonMode ? (
           <>
             <textarea className="input mono" rows={14} value={jsonText} onChange={(e) => setJsonText(e.target.value)} spellCheck={false} />
-            <span className="hint">Supports nested {"{ any: [...] }"} / {"{ all: [...] }"} condition groups.</span>
+            <span className="hint">Hỗ trợ nhóm điều kiện lồng nhau {"{ any: [...] }"} (một trong các điều kiện) / {"{ all: [...] }"} (tất cả).</span>
             {jsonError && <span className="error-text">{jsonError}</span>}
           </>
         ) : form.rule_type === "sequence" ? (
@@ -219,38 +219,38 @@ export function RuleEditor({ rule, readOnly, onSaved, onCancel }: { rule: Rule |
               <div key={i} className={styles.step}>
                 <div className="row">
                   <span className={styles.stepNo}>{i + 1}</span>
-                  <input className="input" value={s.name} onChange={(e) => setStep(i, { name: e.target.value })} style={{ flex: 1 }} aria-label="Step name" />
+                  <input className="input" value={s.name} onChange={(e) => setStep(i, { name: e.target.value })} style={{ flex: 1 }} aria-label="Tên bước" />
                   <label className="row faint" style={{ fontSize: 12, gap: 6 }}>
-                    min count
+                    tối thiểu
                     <input className="input" type="number" min={1} value={s.min_count ?? 1} onChange={(e) => setStep(i, { min_count: Number(e.target.value) })} style={{ width: 70 }} />
                   </label>
-                  <button type="button" className="btn btn-ghost btn-sm" disabled={steps.length <= 2} onClick={() => setDef({ steps: steps.filter((_, j) => j !== i) })} aria-label="Remove step">✕</button>
+                  <button type="button" className="btn btn-ghost btn-sm" disabled={steps.length <= 2} onClick={() => setDef({ steps: steps.filter((_, j) => j !== i) })} aria-label="Xóa bước">✕</button>
                 </div>
                 <ConditionList value={s.conditions} onChange={(c) => setStep(i, { conditions: c })} />
               </div>
             ))}
             <button type="button" className="btn btn-sm" style={{ alignSelf: "flex-start" }} disabled={steps.length >= 10}
               onClick={() => setDef({ steps: [...steps, { name: `step_${steps.length + 1}`, conditions: [{ field: "event_type", op: "eq", value: "" }], min_count: 1 }] })}>
-              + step
+              + thêm bước
             </button>
           </div>
         ) : (
           <>
-            <span className="hint">Events must match ALL conditions:</span>
+            <span className="hint">Sự kiện phải thỏa TẤT CẢ điều kiện sau:</span>
             <ConditionList value={form.definition.conditions ?? []} onChange={(c) => setDef({ conditions: c })} />
             {form.rule_type === "threshold" ? (
               <label className="field" style={{ maxWidth: 220 }}>
-                <span>Fire when count ≥</span>
+                <span>Cảnh báo khi số lần ≥</span>
                 <input className="input" type="number" min={1} value={form.definition.count ?? 1} onChange={(e) => setDef({ count: Number(e.target.value) })} />
               </label>
             ) : (
               <div className={styles.grid2}>
                 <label className="field">
-                  <span>Count distinct values of</span>
+                  <span>Đếm số giá trị khác nhau của trường</span>
                   <input className="input mono" list="rule-fields" value={form.definition.target_field ?? ""} onChange={(e) => setDef({ target_field: e.target.value })} />
                 </label>
                 <label className="field">
-                  <span>Fire when distinct ≥</span>
+                  <span>Cảnh báo khi số giá trị khác nhau ≥</span>
                   <input className="input" type="number" min={1} value={form.definition.threshold ?? 1} onChange={(e) => setDef({ threshold: Number(e.target.value) })} />
                 </label>
               </div>
@@ -263,32 +263,32 @@ export function RuleEditor({ rule, readOnly, onSaved, onCancel }: { rule: Rule |
 
       <div className={`panel ${styles.testBox}`}>
         <div className="row">
-          <strong>Test rule (dry-run)</strong>
-          <span className="faint" style={{ fontSize: 12 }}>replays stored events — no alerts are created</span>
+          <strong>Chạy thử luật</strong>
+          <span className="faint" style={{ fontSize: 12 }}>chạy lại trên log đã lưu — không tạo cảnh báo thật</span>
           <span className="spacer" />
           <label className="row faint" style={{ fontSize: 12, gap: 6 }}>
-            lookback
+            xét log trong
             <select className="select" value={lookback} onChange={(e) => setLookback(Number(e.target.value))}>
-              {[1, 6, 24, 72, 168, 720].map((h) => <option key={h} value={h}>{h < 24 ? `${h}h` : `${h / 24}d`}</option>)}
+              {[1, 6, 24, 72, 168, 720].map((h) => <option key={h} value={h}>{h < 24 ? `${h} giờ` : `${h / 24} ngày`}</option>)}
             </select>
           </label>
           <label className="row faint" style={{ fontSize: 12, gap: 6 }}>
-            <input type="checkbox" checked={ignoreCooldown} onChange={(e) => setIgnoreCooldown(e.target.checked)} /> ignore cooldown
+            <input type="checkbox" checked={ignoreCooldown} onChange={(e) => setIgnoreCooldown(e.target.checked)} /> bỏ qua chống lặp
           </label>
-          <button type="button" className="btn btn-sm" disabled={test.isPending} onClick={() => test.mutate()}>{test.isPending ? "Running…" : "▶ Run test"}</button>
+          <button type="button" className="btn btn-sm" disabled={test.isPending} onClick={() => test.mutate()}>{test.isPending ? "Đang chạy…" : "▶ Chạy thử"}</button>
         </div>
         {test.error && <div className="error-text">{errorMessage(test.error)}</div>}
         {test.data && (
           <div style={{ marginTop: 10 }}>
             <div className={styles.testStats}>
-              <div><b>{fmtNumber(test.data.events_scanned)}</b><span>events scanned</span></div>
-              <div><b>{fmtNumber(test.data.events_matching_filters)}</b><span>match filters</span></div>
-              <div><b style={{ color: test.data.would_fire ? "var(--sev-high)" : undefined }}>{fmtNumber(test.data.would_fire)}</b><span>would fire</span></div>
-              <div><b>{fmtNumber(test.data.suppressed_by_cooldown)}</b><span>suppressed (cooldown)</span></div>
+              <div><b>{fmtNumber(test.data.events_scanned)}</b><span>sự kiện đã quét</span></div>
+              <div><b>{fmtNumber(test.data.events_matching_filters)}</b><span>khớp điều kiện</span></div>
+              <div><b style={{ color: test.data.would_fire ? "var(--sev-high)" : undefined }}>{fmtNumber(test.data.would_fire)}</b><span>sẽ sinh cảnh báo</span></div>
+              <div><b>{fmtNumber(test.data.suppressed_by_cooldown)}</b><span>bị chặn do chống lặp</span></div>
             </div>
             {test.data.alerts.length > 0 && (
               <table className="table" style={{ marginTop: 8 }}>
-                <thead><tr><th>Group</th><th>Events</th><th>Window</th><th>Summary</th></tr></thead>
+                <thead><tr><th>Đối tượng</th><th>Sự kiện</th><th>Bắt đầu</th><th>Tóm tắt</th></tr></thead>
                 <tbody>
                   {test.data.alerts.slice(0, 20).map((a, i) => (
                     <tr key={i}>
@@ -306,8 +306,8 @@ export function RuleEditor({ rule, readOnly, onSaved, onCancel }: { rule: Rule |
       </div>
 
       <div className="row" style={{ justifyContent: "flex-end" }}>
-        <button type="button" className="btn btn-ghost" onClick={onCancel}>Cancel</button>
-        {!readOnly && <button type="submit" className="btn btn-primary" disabled={save.isPending}>{save.isPending ? "Saving…" : rule ? "Save changes" : "Create rule"}</button>}
+        <button type="button" className="btn btn-ghost" onClick={onCancel}>Hủy</button>
+        {!readOnly && <button type="submit" className="btn btn-primary" disabled={save.isPending}>{save.isPending ? "Đang lưu…" : rule ? "Lưu thay đổi" : "Tạo luật"}</button>}
       </div>
     </form>
   );

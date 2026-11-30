@@ -28,7 +28,7 @@ def list_scenarios():
 def get_scenario(scenario_id: str):
     sc = _catalog().get(scenario_id)
     if not sc:
-        raise APIError(404, "not_found", "Scenario not found")
+        raise APIError(404, "not_found", "Không tìm thấy kịch bản")
     return jsonify(sc.to_dict(include_steps=True))
 
 
@@ -37,12 +37,12 @@ def get_scenario(scenario_id: str):
 def run_scenario(scenario_id: str):
     sc = _catalog().get(scenario_id)
     if not sc:
-        raise APIError(404, "not_found", "Scenario not found")
+        raise APIError(404, "not_found", "Không tìm thấy kịch bản")
     body = request.get_json(silent=True) or {}
     try:
         speed = float(body.get("speed", 1.0))
     except (TypeError, ValueError) as exc:
-        raise APIError(400, "bad_request", "speed must be a number") from exc
+        raise APIError(400, "bad_request", "speed phải là số") from exc
     run = svc.start_run(sc, current_user().username, body.get("variables"), speed)
     return jsonify(run.to_dict()), 202
 
@@ -50,7 +50,7 @@ def run_scenario(scenario_id: str):
 def _get_run(run_id: str) -> ScenarioRun:
     run = ScenarioRun.objects(id=run_id).first() if ObjectId.is_valid(run_id) else None
     if not run:
-        raise APIError(404, "not_found", "Run not found")
+        raise APIError(404, "not_found", "Không tìm thấy lần chạy")
     return run
 
 
@@ -78,5 +78,5 @@ def get_run(run_id: str):
 def cancel(run_id: str):
     run = _get_run(run_id)
     if run.status not in {"pending", "running"} or not svc.cancel_run(run_id):
-        raise APIError(409, "not_running", "Run is not active")
+        raise APIError(409, "not_running", "Lần chạy này không còn hoạt động")
     return jsonify({"cancelled": True})

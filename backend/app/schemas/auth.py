@@ -20,5 +20,5 @@ class RegisterRequest(BaseModel):
     def _strength(cls, v: str) -> str:
         classes = sum(bool(re.search(p, v)) for p in (r"[a-z]", r"[A-Z]", r"\d", r"[^A-Za-z0-9]"))
         if classes < 3:
-            raise ValueError("password must contain at least 3 of: lowercase, uppercase, digit, symbol")
+            raise ValueError("Mật khẩu phải có ít nhất 3 trong 4 loại: chữ thường, chữ hoa, số, ký tự đặc biệt")
         return v

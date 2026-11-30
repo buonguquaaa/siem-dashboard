@@ -16,38 +16,38 @@ _FIELD_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)*$")
 
 def _validate_condition(c: Any, path: str) -> None:
     if not isinstance(c, dict):
-        raise ValueError(f"{path}: condition must be an object")
+        raise ValueError(f"{path}: điều kiện phải là object")
     if "any" in c or "all" in c:
         key = "any" if "any" in c else "all"
         if not isinstance(c[key], list) or not c[key]:
-            raise ValueError(f"{path}.{key}: must be a non-empty list")
+            raise ValueError(f"{path}.{key}: phải là danh sách không rỗng")
         for i, sub in enumerate(c[key]):
             _validate_condition(sub, f"{path}.{key}[{i}]")
         return
     field = c.get("field")
     if not isinstance(field, str) or not _FIELD_RE.match(field):
-        raise ValueError(f"{path}.field: invalid field name {field!r}")
+        raise ValueError(f"{path}.field: tên trường không hợp lệ {field!r}")
     op = c.get("op", "eq")
     if op not in OPERATORS:
-        raise ValueError(f"{path}.op: unknown operator {op!r}")
+        raise ValueError(f"{path}.op: toán tử không hỗ trợ {op!r}")
     value = c.get("value")
     if op not in {"exists", "not_exists"} and value is None:
-        raise ValueError(f"{path}.value: required for operator {op}")
+        raise ValueError(f"{path}.value: toán tử {op} cần giá trị")
     if op in {"in", "not_in"} and not isinstance(value, list):
-        raise ValueError(f"{path}.value: must be a list for operator {op}")
+        raise ValueError(f"{path}.value: toán tử {op} cần một danh sách")
     if op == "regex":
         if len(str(value)) > 500:
-            raise ValueError(f"{path}.value: regex too long")
+            raise ValueError(f"{path}.value: regex quá dài")
         try:
             re.compile(str(value))
         except re.error as exc:
-            raise ValueError(f"{path}.value: invalid regex ({exc})") from exc
+            raise ValueError(f"{path}.value: regex sai cú pháp ({exc})") from exc
     if op in {"in_cidr", "not_in_cidr"}:
         for cidr in value if isinstance(value, list) else [value]:
             try:
                 ipaddress.ip_network(str(cidr), strict=False)
             except ValueError as exc:
-                raise ValueError(f"{path}.value: invalid CIDR {cidr!r}") from exc
+                raise ValueError(f"{path}.value: CIDR không hợp lệ {cidr!r}") from exc
 
 
 def validate_definition(rule_type: str, d: dict[str, Any]) -> dict[str, Any]:
@@ -55,25 +55,25 @@ def validate_definition(rule_type: str, d: dict[str, Any]) -> dict[str, Any]:
         _validate_condition(c, f"definition.conditions[{i}]")
     if rule_type == "threshold":
         if not isinstance(d.get("count"), int) or not 1 <= d["count"] <= 100_000:
-            raise ValueError("definition.count must be an integer between 1 and 100000")
+            raise ValueError("definition.count phải là số nguyên từ 1 đến 100000")
     elif rule_type == "aggregation":
         tf = d.get("target_field")
         if not isinstance(tf, str) or not _FIELD_RE.match(tf):
-            raise ValueError("definition.target_field is required")
+            raise ValueError("Thiếu definition.target_field (trường cần đếm giá trị khác nhau)")
         if not isinstance(d.get("threshold"), int) or not 1 <= d["threshold"] <= 100_000:
-            raise ValueError("definition.threshold must be an integer between 1 and 100000")
+            raise ValueError("definition.threshold phải là số nguyên từ 1 đến 100000")
     elif rule_type == "sequence":
         steps = d.get("steps")
         if not isinstance(steps, list) or not 2 <= len(steps) <= 10:
-            raise ValueError("definition.steps must contain 2-10 steps")
+            raise ValueError("Rule chuỗi (sequence) cần từ 2 đến 10 bước")
         for i, s in enumerate(steps):
             if not isinstance(s, dict) or not s.get("conditions"):
-                raise ValueError(f"definition.steps[{i}] needs at least one condition")
+                raise ValueError(f"Bước {i + 1} cần ít nhất một điều kiện")
             for j, c in enumerate(s["conditions"]):
                 _validate_condition(c, f"definition.steps[{i}].conditions[{j}]")
             mc = s.get("min_count", 1)
             if not isinstance(mc, int) or not 1 <= mc <= 10_000:
-                raise ValueError(f"definition.steps[{i}].min_count must be 1-10000")
+                raise ValueError(f"Bước {i + 1}: min_count phải từ 1 đến 10000")
     if rule_type != "sequence" and not d.get("conditions"):
         # Not an error, but a rule without filters matches everything — require an explicit empty list.
         d.setdefault("conditions", [])
@@ -95,7 +95,7 @@ class _RuleBase(BaseModel):
     def _fields(cls, v: list[str]) -> list[str]:
         for f in v:
             if not _FIELD_RE.match(f):
-                raise ValueError(f"invalid field name {f!r}")
+                raise ValueError(f"tên trường không hợp lệ {f!r}")
         return v
 
     @field_validator("mitre_techniques")
@@ -103,7 +103,7 @@ class _RuleBase(BaseModel):
     def _techniques(cls, v: list[str]) -> list[str]:
         for t in v:
             if not re.match(r"^T\d{4}(\.\d{3})?$", t):
-                raise ValueError(f"invalid MITRE technique id {t!r} (expected T1234 or T1234.001)")
+                raise ValueError(f"Mã kỹ thuật MITRE không hợp lệ {t!r} (dạng T1234 hoặc T1234.001)")
         return v
 
 

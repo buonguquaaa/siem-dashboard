@@ -1,66 +1,66 @@
-# Incident Report — Account Takeover then Privilege Escalation
+# Báo cáo sự cố — Account Takeover then Privilege Escalation
 
-> Generated 2026-11-29T18:23:48.290945+00:00 by SIEM Dashboard · Alert ID `6b0c6dae690eee70d819fa30`
+> Tạo lúc 2026-11-30T17:13:06.483340+00:00 bởi SIEM Dashboard · Mã cảnh báo `6b0dae9c775b9942b3b87a8a`
 
-## 1. Summary
+## 1. Tóm tắt
 
-| Field | Value |
+| Mục | Giá trị |
 |---|---|
-| Severity | **CRITICAL** |
-| Status | resolved |
-| Detection rule | Account Takeover then Privilege Escalation (sequence) |
-| Grouped by | `username` = `deploy` |
-| Matched events | 10 |
-| First / last event | 2026-11-29T18:23:41+00:00 → 2026-11-29T18:23:42+00:00 |
-| Assignee | tier1_analyst |
-| MITRE tactics | Credential Access, Privilege Escalation |
-| MITRE techniques | T1110, T1078, T1548.003 |
+| Mức độ | **NGHIÊM TRỌNG** |
+| Trạng thái | Đã xử lý |
+| Rule phát hiện | Account Takeover then Privilege Escalation (loại chuỗi) |
+| Gom theo | `username` = `deploy` |
+| Số sự kiện khớp | 10 |
+| Sự kiện đầu / cuối | 2026-11-30T17:13:00+00:00 → 2026-11-30T17:13:00+00:00 |
+| Người xử lý | tier1_analyst |
+| MITRE tactic | Credential Access, Privilege Escalation |
+| MITRE technique | T1110, T1078, T1548.003 |
 
-**Detection logic:** Sequence completed for username=deploy: failed_logins(8) -> successful_login(1) -> privilege_escalation(1) in 1s
+**Logic phát hiện:** Hoàn tất chuỗi hành vi cho username=deploy: failed_logins(8) -> successful_login(1) -> privilege_escalation(1) trong 0 giây
 
-**Rule description:** Same account: 3+ failures -> success -> root via sudo/su within 15 minutes.
+**Mô tả rule:** Cùng một tài khoản: sai từ 3 lần -> đăng nhập được -> lên root bằng sudo/su, trong 15 phút.
 
-## 2. Indicators of Compromise
+## 2. Dấu hiệu xâm nhập (IOC)
 
-- **Source IPs:** `203.0.113.10`
-- **Usernames:** `deploy`
-- **Hosts:** `web01`
+- **IP nguồn:** `203.0.113.234`
+- **Tài khoản:** `deploy`
+- **Máy (host):** `web01`
 
-## 3. Event Timeline
+## 3. Dòng thời gian sự kiện
 
-| # | Timestamp (UTC) | Source | Event | Severity | Src IP | User | Host | Message |
+| # | Thời gian (UTC) | Nguồn | Sự kiện | Mức độ | IP nguồn | Tài khoản | Máy | Nội dung |
 |---|---|---|---|---|---|---|---|---|
-| 1 | 2026-11-29T18:23:41+00:00 | auth | login_failure | low | 203.0.113.10 | deploy | web01 | Nov 29 18:23:41 web01 sshd[3897]: Failed password for deploy from 203.0.113.10 port 54775 ssh2 |
-| 2 | 2026-11-29T18:23:41+00:00 | auth | login_failure | low | 203.0.113.10 | deploy | web01 | Nov 29 18:23:41 web01 sshd[3974]: Failed password for deploy from 203.0.113.10 port 40510 ssh2 |
-| 3 | 2026-11-29T18:23:41+00:00 | auth | login_failure | low | 203.0.113.10 | deploy | web01 | Nov 29 18:23:41 web01 sshd[8194]: Failed password for deploy from 203.0.113.10 port 43277 ssh2 |
-| 4 | 2026-11-29T18:23:42+00:00 | auth | login_failure | low | 203.0.113.10 | deploy | web01 | Nov 29 18:23:42 web01 sshd[3135]: Failed password for deploy from 203.0.113.10 port 57393 ssh2 |
-| 5 | 2026-11-29T18:23:42+00:00 | auth | login_failure | low | 203.0.113.10 | deploy | web01 | Nov 29 18:23:42 web01 sshd[4386]: Failed password for deploy from 203.0.113.10 port 50802 ssh2 |
-| 6 | 2026-11-29T18:23:42+00:00 | auth | login_failure | low | 203.0.113.10 | deploy | web01 | Nov 29 18:23:42 web01 sshd[5988]: Failed password for deploy from 203.0.113.10 port 48602 ssh2 |
-| 7 | 2026-11-29T18:23:42+00:00 | auth | login_failure | low | 203.0.113.10 | deploy | web01 | Nov 29 18:23:42 web01 sshd[5070]: Failed password for deploy from 203.0.113.10 port 34145 ssh2 |
-| 8 | 2026-11-29T18:23:42+00:00 | auth | login_failure | low | 203.0.113.10 | deploy | web01 | Nov 29 18:23:42 web01 sshd[2812]: Failed password for deploy from 203.0.113.10 port 56780 ssh2 |
-| 9 | 2026-11-29T18:23:42+00:00 | auth | login_success | info | 203.0.113.10 | deploy | web01 | Nov 29 18:23:42 web01 sshd[5828]: Accepted password for deploy from 203.0.113.10 port 56742 ssh2 |
-| 10 | 2026-11-29T18:23:42+00:00 | auth | privilege_escalation | high | - | deploy | web01 | Nov 29 18:23:42 web01 sudo:   deploy : TTY=pts/0 ; PWD=/home/deploy ; USER=root ; COMMAND=/bin/bash |
+| 1 | 2026-11-30T17:13:00+00:00 | auth | login_failure | low | 203.0.113.234 | deploy | web01 | Nov 30 17:13:00 web01 sshd[5110]: Failed password for deploy from 203.0.113.234 port 55386 ssh2 |
+| 2 | 2026-11-30T17:13:00+00:00 | auth | login_failure | low | 203.0.113.234 | deploy | web01 | Nov 30 17:13:00 web01 sshd[2867]: Failed password for deploy from 203.0.113.234 port 33564 ssh2 |
+| 3 | 2026-11-30T17:13:00+00:00 | auth | login_failure | low | 203.0.113.234 | deploy | web01 | Nov 30 17:13:00 web01 sshd[8042]: Failed password for deploy from 203.0.113.234 port 54378 ssh2 |
+| 4 | 2026-11-30T17:13:00+00:00 | auth | login_failure | low | 203.0.113.234 | deploy | web01 | Nov 30 17:13:00 web01 sshd[4116]: Failed password for deploy from 203.0.113.234 port 52138 ssh2 |
+| 5 | 2026-11-30T17:13:00+00:00 | auth | login_failure | low | 203.0.113.234 | deploy | web01 | Nov 30 17:13:00 web01 sshd[5311]: Failed password for deploy from 203.0.113.234 port 35237 ssh2 |
+| 6 | 2026-11-30T17:13:00+00:00 | auth | login_failure | low | 203.0.113.234 | deploy | web01 | Nov 30 17:13:00 web01 sshd[5882]: Failed password for deploy from 203.0.113.234 port 56298 ssh2 |
+| 7 | 2026-11-30T17:13:00+00:00 | auth | login_failure | low | 203.0.113.234 | deploy | web01 | Nov 30 17:13:00 web01 sshd[3880]: Failed password for deploy from 203.0.113.234 port 41891 ssh2 |
+| 8 | 2026-11-30T17:13:00+00:00 | auth | login_failure | low | 203.0.113.234 | deploy | web01 | Nov 30 17:13:00 web01 sshd[7056]: Failed password for deploy from 203.0.113.234 port 37882 ssh2 |
+| 9 | 2026-11-30T17:13:00+00:00 | auth | login_success | info | 203.0.113.234 | deploy | web01 | Nov 30 17:13:00 web01 sshd[4024]: Accepted password for deploy from 203.0.113.234 port 42391 ssh2 |
+| 10 | 2026-11-30T17:13:00+00:00 | auth | privilege_escalation | high | - | deploy | web01 | Nov 30 17:13:00 web01 sudo:   deploy : TTY=pts/0 ; PWD=/home/deploy ; USER=root ; COMMAND=/bin/bash |
 
-## 4. Triage History
+## 4. Lịch sử xử lý
 
-- 2026-11-29T18:23:42.332000+00:00 — **∅ → new** by correlation-engine
-- 2026-11-29T18:23:48.234000+00:00 — **new → acknowledged** by tier1_analyst
-- 2026-11-29T18:23:48.251000+00:00 — **acknowledged → investigating** by tier1_analyst
-- 2026-11-29T18:23:48.276000+00:00 — **investigating → resolved** by tier1_analyst
+- 2026-11-30T17:13:00.591000+00:00 — **∅ → Mới** bởi correlation-engine
+- 2026-11-30T17:13:06.431000+00:00 — **Mới → Đã tiếp nhận** bởi tier1_analyst
+- 2026-11-30T17:13:06.443000+00:00 — **Đã tiếp nhận → Đang điều tra** bởi tier1_analyst
+- 2026-11-30T17:13:06.471000+00:00 — **Đang điều tra → Đã xử lý** bởi tier1_analyst
 
-## 5. Analyst Notes
+## 5. Ghi chú của analyst
 
-- **tier1_analyst** (2026-11-29T18:23:48.263000+00:00): Confirmed: deploy password guessed from 203.0.113.x; root shell obtained. Escalated to Tier 2, host isolated.
-- **tier1_analyst** (2026-11-29T18:23:48.276000+00:00): Credentials rotated, attacker IP blocked, sudoers reviewed.
+- **tier1_analyst** (2026-11-30T17:13:06.462000+00:00): Xác nhận: mật khẩu tài khoản deploy bị đoán ra từ IP 203.0.113.x, kẻ tấn công đã có shell root. Đã chuyển Tier 2 và cô lập máy web01.
+- **tier1_analyst** (2026-11-30T17:13:06.471000+00:00): Đã đổi mật khẩu, chặn IP tấn công trên firewall, rà soát lại file sudoers.
 
-## 6. Recommended Response Actions
+## 6. Khuyến nghị xử lý
 
-1. Block the attacking source IP(s) at the perimeter firewall / fail2ban.
-2. Force a password reset for targeted accounts and verify MFA is enforced.
-3. Disable SSH password authentication where possible (keys + MFA only).
-4. Treat the account as compromised: revoke sessions, rotate credentials and API keys.
-5. Review all activity of the account since first successful login.
-6. Review `/etc/sudoers` and sudo logs; remove unexpected SUID binaries (`find / -perm -4000`).
+1. Chặn (các) IP tấn công trên firewall biên / fail2ban.
+2. Buộc đổi mật khẩu các tài khoản bị nhắm tới và kiểm tra đã bật MFA.
+3. Tắt đăng nhập SSH bằng mật khẩu nếu có thể (chỉ dùng key + MFA).
+4. Coi tài khoản đã bị chiếm: thu hồi phiên đăng nhập, đổi mật khẩu và API key.
+5. Rà soát toàn bộ hoạt động của tài khoản kể từ lần đăng nhập thành công đầu tiên.
+6. Rà soát `/etc/sudoers` và log sudo; gỡ các file SUID bất thường (`find / -perm -4000`).
 
 ---
-_Classification: TLP:AMBER — internal use by the SOC team._
+_Phân loại: TLP:AMBER — chỉ dùng nội bộ đội SOC._

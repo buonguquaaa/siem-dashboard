@@ -35,7 +35,7 @@ export function Drawer({ open, onClose, title, subtitle, actions, width = 760, c
             {subtitle && <div className={styles.subtitle}>{subtitle}</div>}
           </div>
           {actions}
-          <button className="btn btn-ghost btn-sm" onClick={onClose} aria-label="Close">
+          <button className="btn btn-ghost btn-sm" onClick={onClose} aria-label="Đóng">
             ✕
           </button>
         </header>
@@ -60,7 +60,7 @@ export function Modal({ open, onClose, title, children, width = 560 }: Omit<Prop
           <div className={styles.titles}>
             <h2>{title}</h2>
           </div>
-          <button className="btn btn-ghost btn-sm" onClick={onClose} aria-label="Close">
+          <button className="btn btn-ghost btn-sm" onClick={onClose} aria-label="Đóng">
             ✕
           </button>
         </header>

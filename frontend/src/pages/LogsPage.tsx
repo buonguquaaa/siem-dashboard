@@ -8,7 +8,7 @@ import { Drawer, Modal } from "@/components/Drawer";
 import { EventDetails } from "@/components/EventTimeline";
 import { PageHeader } from "@/components/Layout";
 import { Pagination } from "@/components/Pagination";
-import { SEVERITIES, SOURCE_TYPES, fmtNumber, fmtTime } from "@/utils/format";
+import { SEVERITIES, SEVERITY_LABEL, SOURCE_LABEL, SOURCE_TYPES, fmtNumber, fmtTime } from "@/utils/format";
 import styles from "./LogsPage.module.css";
 
 interface Filters {
@@ -58,32 +58,32 @@ export default function LogsPage() {
 
   return (
     <>
-      <PageHeader title="Log Explorer" subtitle="Search normalized events from every source. Import real auth.log / Suricata eve.json files to replay them through the pipeline.">
+      <PageHeader title="Tra cứu log" subtitle="Tìm kiếm mọi sự kiện đã được chuẩn hóa từ tất cả các nguồn. Có thể nạp file log thật (auth.log, eve.json của Suricata) để hệ thống phân tích.">
         <label className="row faint" style={{ fontSize: 12, gap: 6 }}>
           <span className="switch"><input type="checkbox" checked={autoRefresh} onChange={(e) => setAutoRefresh(e.target.checked)} /><span /></span>
-          Auto-refresh
+          Tự làm mới
         </label>
-        <button className="btn btn-primary" onClick={() => setImportOpen(true)}>⇪ Import log file</button>
+        <button className="btn btn-primary" onClick={() => setImportOpen(true)}>⇪ Nạp file log</button>
       </PageHeader>
 
       <form className={`panel ${styles.filters}`} onSubmit={apply}>
-        <input className="input" style={{ gridColumn: "span 2" }} placeholder="Keyword (raw message, user, host, event type, IP)…" value={draft.q} onChange={set("q")} />
-        <select className="select" value={draft.source_type} onChange={set("source_type")} aria-label="Source type">
-          <option value="">All sources</option>
-          {SOURCE_TYPES.map((s) => <option key={s} value={s}>{s}</option>)}
+        <input className="input" style={{ gridColumn: "span 2" }} placeholder="Từ khóa (nội dung log, tài khoản, máy, loại sự kiện, IP)…" value={draft.q} onChange={set("q")} />
+        <select className="select" value={draft.source_type} onChange={set("source_type")} aria-label="Nguồn log">
+          <option value="">Tất cả nguồn</option>
+          {SOURCE_TYPES.map((s) => <option key={s} value={s}>{SOURCE_LABEL[s]}</option>)}
         </select>
-        <select className="select" value={draft.severity} onChange={set("severity")} aria-label="Severity">
-          <option value="">All severities</option>
-          {SEVERITIES.map((s) => <option key={s} value={s}>{s}</option>)}
+        <select className="select" value={draft.severity} onChange={set("severity")} aria-label="Mức độ">
+          <option value="">Mọi mức độ</option>
+          {SEVERITIES.map((s) => <option key={s} value={s}>{SEVERITY_LABEL[s]}</option>)}
         </select>
-        <input className="input" placeholder="Source IP" value={draft.source_ip} onChange={set("source_ip")} />
-        <input className="input" placeholder="Username" value={draft.username} onChange={set("username")} />
-        <input className="input" placeholder="Hostname" value={draft.hostname} onChange={set("hostname")} />
-        <label className="field"><span>From</span><input className="input" type="datetime-local" value={draft.start} onChange={set("start")} /></label>
-        <label className="field"><span>To</span><input className="input" type="datetime-local" value={draft.end} onChange={set("end")} /></label>
+        <input className="input" placeholder="IP nguồn" value={draft.source_ip} onChange={set("source_ip")} />
+        <input className="input" placeholder="Tài khoản" value={draft.username} onChange={set("username")} />
+        <input className="input" placeholder="Tên máy" value={draft.hostname} onChange={set("hostname")} />
+        <label className="field"><span>Từ lúc</span><input className="input" type="datetime-local" value={draft.start} onChange={set("start")} /></label>
+        <label className="field"><span>Đến lúc</span><input className="input" type="datetime-local" value={draft.end} onChange={set("end")} /></label>
         <div className="row" style={{ alignSelf: "end" }}>
-          <button className="btn btn-primary" type="submit">Search</button>
-          <button className="btn btn-ghost" type="button" onClick={() => { setDraft(EMPTY); setFilters(EMPTY); setPage(1); }}>Reset</button>
+          <button className="btn btn-primary" type="submit">Tìm kiếm</button>
+          <button className="btn btn-ghost" type="button" onClick={() => { setDraft(EMPTY); setFilters(EMPTY); setPage(1); }}>Xóa bộ lọc</button>
         </div>
       </form>
 
@@ -91,15 +91,15 @@ export default function LogsPage() {
         <table className="table">
           <thead>
             <tr>
-              <th>Timestamp</th>
-              <th>Sev</th>
-              <th>Source</th>
-              <th>Event</th>
-              <th>Src → Dst</th>
-              <th>User</th>
-              <th>Host</th>
+              <th>Thời gian</th>
+              <th>Mức độ</th>
+              <th>Nguồn</th>
+              <th>Sự kiện</th>
+              <th>Nguồn → Đích</th>
+              <th>Tài khoản</th>
+              <th>Máy</th>
               <th>MITRE</th>
-              <th>Message</th>
+              <th>Nội dung</th>
             </tr>
           </thead>
           <tbody>
@@ -111,7 +111,7 @@ export default function LogsPage() {
               <tr key={ev.id} className={`clickable ${selected?.id === ev.id ? "selected" : ""}`} onClick={() => setSelected(ev)}>
                 <td className="mono" style={{ fontSize: 12, whiteSpace: "nowrap" }}>{fmtTime(ev.timestamp)}</td>
                 <td><SeverityBadge severity={ev.severity} /></td>
-                <td><span className="chip">{ev.source_type}</span></td>
+                <td><span className="chip" title={SOURCE_LABEL[ev.source_type]}>{ev.source_type}</span></td>
                 <td style={{ whiteSpace: "nowrap" }}>{ev.event_type}</td>
                 <td className="mono" style={{ fontSize: 12, whiteSpace: "nowrap" }}>
                   {ev.source_ip ?? "—"}
@@ -123,7 +123,7 @@ export default function LogsPage() {
                 <td className="mono truncate faint" style={{ maxWidth: 360, fontSize: 12 }} title={ev.raw_message ?? ""}>{ev.raw_message}</td>
               </tr>
             ))}
-            {logs.data?.items.length === 0 && <tr><td colSpan={9}><div className="empty">No events match. Try importing <code>sample_logs/auth.log</code>.</div></td></tr>}
+            {logs.data?.items.length === 0 && <tr><td colSpan={9}><div className="empty">Không có sự kiện nào khớp. Thử nạp file mẫu <code>sample_logs/auth.log</code>.</div></td></tr>}
           </tbody>
         </table>
       </div>
@@ -142,7 +142,7 @@ export default function LogsPage() {
             <EventDetails ev={detail.data ?? selected} />
             {detail.data?.raw !== undefined && (
               <>
-                <div className="faint" style={{ fontSize: 11, margin: "12px 0 4px" }}>raw (original payload)</div>
+                <div className="faint" style={{ fontSize: 11, margin: "12px 0 4px" }}>dữ liệu gốc (raw)</div>
                 <pre>{typeof detail.data.raw === "string" ? detail.data.raw : JSON.stringify(detail.data.raw, null, 2)}</pre>
               </>
             )}
@@ -186,7 +186,7 @@ function ImportModal({ open, onClose }: { open: boolean; onClose: () => void }) 
   }, [open]);
 
   return (
-    <Modal open={open} onClose={onClose} title="Import log file">
+    <Modal open={open} onClose={onClose} title="Nạp file log">
       <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
         <div
           className={styles.drop}
@@ -203,46 +203,46 @@ function ImportModal({ open, onClose }: { open: boolean; onClose: () => void }) 
           {file ? (
             <><strong>{file.name}</strong><span className="faint">{(file.size / 1024).toFixed(1)} KB</span></>
           ) : (
-            <><strong>Drop a file or click to browse</strong><span className="faint">Linux auth.log / secure · Suricata eve.json · iptables/UFW · NDJSON — max 20 MB</span></>
+            <><strong>Kéo thả file vào đây hoặc bấm để chọn</strong><span className="faint">Linux auth.log / secure · Suricata eve.json · iptables/UFW · NDJSON — tối đa 20 MB</span></>
           )}
         </div>
         <div className="row" style={{ alignItems: "end" }}>
           <label className="field" style={{ flex: 1 }}>
-            <span>Format</span>
+            <span>Định dạng</span>
             <select className="select" value={format} onChange={(e) => setFormat(e.target.value)}>
-              <option value="auto">Auto-detect</option>
+              <option value="auto">Tự nhận diện</option>
               <option value="auth_log">Linux auth.log (syslog)</option>
               <option value="eve_json">Suricata eve.json</option>
               <option value="iptables">iptables / UFW</option>
-              <option value="ndjson">NDJSON (with source_type)</option>
+              <option value="ndjson">NDJSON (có trường source_type)</option>
             </select>
           </label>
           <label className="field" style={{ width: 120 }}>
-            <span>Year (syslog)</span>
+            <span>Năm (cho syslog)</span>
             <input className="input" value={year} onChange={(e) => setYear(e.target.value.replace(/\D/g, "").slice(0, 4))} />
           </label>
         </div>
         <p className="hint" style={{ margin: 0 }}>
-          syslog lines carry no year — it is used to build timestamps. Imported events are correlated on their original timestamps, so historical attacks still raise alerts.
+          Dòng syslog không ghi năm nên cần nhập năm để tạo đúng thời gian. Sự kiện được phân tích theo thời gian gốc, nên log cũ có tấn công vẫn sinh cảnh báo.
         </p>
         {mutation.error && <div className="error-text">{errorMessage(mutation.error)}</div>}
         {mutation.data && (
           <div className={styles.result}>
-            <div><b>{fmtNumber(mutation.data.accepted)}</b> accepted</div>
-            <div><b>{fmtNumber(mutation.data.rejected)}</b> rejected</div>
-            <div>format <b>{mutation.data.detected_format}</b></div>
+            <div><b>{fmtNumber(mutation.data.accepted)}</b> dòng hợp lệ</div>
+            <div><b>{fmtNumber(mutation.data.rejected)}</b> dòng bị loại</div>
+            <div>định dạng <b>{mutation.data.detected_format}</b></div>
             {mutation.data.errors.length > 0 && (
               <details style={{ gridColumn: "1 / -1" }}>
-                <summary className="faint">First errors</summary>
+                <summary className="faint">Các lỗi đầu tiên</summary>
                 <pre>{mutation.data.errors.map((e) => `#${e.index}: ${e.error}`).join("\n")}</pre>
               </details>
             )}
           </div>
         )}
         <div className="row" style={{ justifyContent: "flex-end" }}>
-          <button className="btn btn-ghost" onClick={onClose}>Close</button>
+          <button className="btn btn-ghost" onClick={onClose}>Đóng</button>
           <button className="btn btn-primary" disabled={!file || mutation.isPending} onClick={() => mutation.mutate()}>
-            {mutation.isPending ? "Importing…" : "Import & correlate"}
+            {mutation.isPending ? "Đang nạp…" : "Nạp và phân tích"}
           </button>
         </div>
       </div>

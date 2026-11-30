@@ -1,10 +1,7 @@
 id: dns_tunneling_exfil
-name: DNS Tunneling C2 & Data Exfiltration
+name: "DNS Tunneling (C2) & Đánh cắp dữ liệu qua DNS"
 severity: high
-description: >
-  A compromised workstation runs a DNS tunneling client (iodine/dnscat-style). Data is chunked,
-  hex-encoded and sent as TXT queries for unique subdomains of an attacker-controlled domain.
-  Suricata also flags the excessive TXT traffic.
+description: "Một máy trạm bị nhiễm chạy công cụ DNS tunneling (kiểu iodine/dnscat). Dữ liệu bị chia nhỏ, mã hóa hex và gửi ra ngoài dưới dạng truy vấn TXT tới các subdomain khác nhau của domain do kẻ tấn công kiểm soát. Suricata cũng phát hiện lượng truy vấn TXT bất thường."
 tags: [dns, c2, exfiltration]
 mitre:
   - { tactic: Command and Control, technique: T1071.004, name: "Application Layer Protocol: DNS" }
@@ -19,7 +16,7 @@ expected_rules:
   - DNS Exfiltration — High Unique Subdomains
   - High Severity IDS Alert
 steps:
-  - name: Normal browsing DNS lookups (baseline noise)
+  - name: "Truy vấn DNS bình thường khi duyệt web (nhiễu nền)"
     source_type: dns
     repeat: 5
     delay_seconds: 0.3
@@ -32,7 +29,7 @@ steps:
       query_type: A
       rcode: NOERROR
 
-  - name: Tunnel handshake + data chunks over TXT queries
+  - name: "Mở tunnel và gửi từng mảnh dữ liệu qua truy vấn TXT"
     technique: T1071.004
     source_type: dns
     repeat: 30
@@ -45,7 +42,7 @@ steps:
       query_type: TXT
       rcode: NOERROR
 
-  - name: Suricata flags excessive TXT queries (eve.json)
+  - name: "Suricata cảnh báo truy vấn TXT bất thường (eve.json)"
     technique: T1071.004
     source_type: ids
     delay_seconds: 0.5
@@ -72,7 +69,7 @@ steps:
           mitre_technique_id: [T1071.004]
           mitre_tactic_name: [command_and_control]
 
-  - name: Exfiltration continues
+  - name: "Tiếp tục đẩy dữ liệu ra ngoài"
     technique: T1048.003
     source_type: dns
     repeat: 10

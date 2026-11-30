@@ -6,22 +6,23 @@ import { MitreChip, SeverityBadge } from "@/components/Badges";
 import { Drawer } from "@/components/Drawer";
 import { PageHeader } from "@/components/Layout";
 import { useAuth } from "@/store/auth";
-import { fmtNumber, timeAgo } from "@/utils/format";
+import { RULE_TYPE_LABEL, fmtNumber, fmtWindow, timeAgo } from "@/utils/format";
 import { RuleEditor } from "./RuleEditor";
 import styles from "./RulesPage.module.css";
 
 const TYPE_HINT: Record<RuleType, string> = {
-  threshold: "count ≥ N",
-  sequence: "A → B → C",
-  aggregation: "distinct ≥ N",
+  threshold: "đếm số lần ≥ N",
+  sequence: "A → B → C đúng thứ tự",
+  aggregation: "số giá trị khác nhau ≥ N",
 };
 
 function describe(r: Rule): string {
   const d = r.definition;
-  const win = r.window_seconds >= 60 ? `${Math.round(r.window_seconds / 60)}m` : `${r.window_seconds}s`;
-  if (r.rule_type === "threshold") return `≥ ${d.count} events / ${win} per ${r.group_by.join("+")}`;
-  if (r.rule_type === "aggregation") return `≥ ${d.threshold} distinct ${d.target_field} / ${win} per ${r.group_by.join("+")}`;
-  return `${(d.steps ?? []).map((s) => s.name + ((s.min_count ?? 1) > 1 ? `×${s.min_count}` : "")).join(" → ")} within ${win} per ${r.group_by.join("+")}`;
+  const win = fmtWindow(r.window_seconds);
+  const by = r.group_by.join("+");
+  if (r.rule_type === "threshold") return `≥ ${d.count} sự kiện trong ${win}, theo ${by}`;
+  if (r.rule_type === "aggregation") return `≥ ${d.threshold} giá trị ${d.target_field} khác nhau trong ${win}, theo ${by}`;
+  return `${(d.steps ?? []).map((s) => s.name + ((s.min_count ?? 1) > 1 ? `×${s.min_count}` : "")).join(" → ")} trong ${win}, theo ${by}`;
 }
 
 export default function RulesPage() {
@@ -59,18 +60,18 @@ export default function RulesPage() {
 
   return (
     <>
-      <PageHeader title="Correlation Rules" subtitle="Detection content evaluated by the correlation worker in real time. Changes hot-reload within seconds — no restart.">
-        <input className="input" placeholder="Search name, technique…" value={search} onChange={(e) => setSearch(e.target.value)} style={{ width: 220 }} />
-        {isAdmin && <button className="btn btn-primary" onClick={() => setEditing("new")}>+ New rule</button>}
+      <PageHeader title="Luật tương quan" subtitle="Các luật phát hiện tấn công được chạy liên tục trên luồng sự kiện. Sửa luật có hiệu lực sau vài giây, không cần khởi động lại.">
+        <input className="input" placeholder="Tìm theo tên, mã kỹ thuật…" value={search} onChange={(e) => setSearch(e.target.value)} style={{ width: 220 }} />
+        {isAdmin && <button className="btn btn-primary" onClick={() => setEditing("new")}>+ Thêm luật</button>}
       </PageHeader>
 
       <div className="row" style={{ marginBottom: 12 }}>
         {(["", "threshold", "sequence", "aggregation"] as const).map((t) => (
           <button key={t || "all"} className={`btn btn-sm ${type === t ? styles.on : ""}`} onClick={() => setType(t)}>
-            {t || "All"} <span className="faint">{t ? counts[t] ?? 0 : rules.data?.items.length ?? 0}</span>
+            {t ? RULE_TYPE_LABEL[t] : "Tất cả"} <span className="faint">{t ? counts[t] ?? 0 : rules.data?.items.length ?? 0}</span>
           </button>
         ))}
-        {!isAdmin && <span className="faint" style={{ fontSize: 12, marginLeft: 8 }}>Read-only (analyst role) — you can still dry-run rules.</span>}
+        {!isAdmin && <span className="faint" style={{ fontSize: 12, marginLeft: 8 }}>Tài khoản analyst chỉ được xem — vẫn có thể chạy thử luật.</span>}
       </div>
       {error && <div className="error-text" style={{ marginBottom: 8 }}>{error}</div>}
 
@@ -78,16 +79,16 @@ export default function RulesPage() {
         {rules.isLoading && Array.from({ length: 4 }).map((_, i) => <div key={i} className="skeleton" style={{ height: 92 }} />)}
         {items.map((r) => (
           <article key={r.id} className={`panel ${styles.card} ${r.enabled ? "" : styles.disabled}`}>
-            <label className="switch" title={isAdmin ? "Enable / disable" : "Admin only"}>
+            <label className="switch" title={isAdmin ? "Bật / tắt luật" : "Chỉ quản trị viên được bật/tắt"}>
               <input type="checkbox" checked={r.enabled} disabled={!isAdmin || toggle.isPending} onChange={() => toggle.mutate(r.id)} />
               <span />
             </label>
             <div className={styles.cardBody}>
               <div className="row">
                 <strong>{r.name}</strong>
-                <span className={styles.type} data-type={r.rule_type}>{r.rule_type} · {TYPE_HINT[r.rule_type]}</span>
+                <span className={styles.type} data-type={r.rule_type}>Luật {RULE_TYPE_LABEL[r.rule_type].toLowerCase()} · {TYPE_HINT[r.rule_type]}</span>
                 <SeverityBadge severity={r.severity} />
-                {r.is_builtin && <span className="chip">built-in</span>}
+                {r.is_builtin && <span className="chip">mặc định</span>}
               </div>
               <div className="faint" style={{ fontSize: 13 }}>{r.description}</div>
               <div className="row" style={{ gap: 6 }}>
@@ -96,23 +97,23 @@ export default function RulesPage() {
               </div>
             </div>
             <div className={styles.cardSide}>
-              <div><b>{fmtNumber(r.trigger_count)}</b> alerts</div>
-              <div className="faint" style={{ fontSize: 12 }}>{r.last_triggered_at ? `last ${timeAgo(r.last_triggered_at)}` : "never fired"}</div>
+              <div><b>{fmtNumber(r.trigger_count)}</b> cảnh báo</div>
+              <div className="faint" style={{ fontSize: 12 }}>{r.last_triggered_at ? `lần cuối ${timeAgo(r.last_triggered_at)}` : "chưa kích hoạt lần nào"}</div>
               <div className="row" style={{ justifyContent: "flex-end" }}>
-                <button className="btn btn-sm" onClick={() => setEditing(r)}>{isAdmin ? "Edit / Test" : "View / Test"}</button>
+                <button className="btn btn-sm" onClick={() => setEditing(r)}>{isAdmin ? "Sửa / Chạy thử" : "Xem / Chạy thử"}</button>
                 {isAdmin && (
-                  <button className="btn btn-sm btn-danger" onClick={() => window.confirm(`Delete rule "${r.name}"? This cannot be undone.`) && remove.mutate(r.id)}>
-                    Delete
+                  <button className="btn btn-sm btn-danger" onClick={() => window.confirm(`Xóa luật "${r.name}"? Không thể hoàn tác.`) && remove.mutate(r.id)}>
+                    Xóa
                   </button>
                 )}
               </div>
             </div>
           </article>
         ))}
-        {rules.data && items.length === 0 && <div className="empty">No rules match.</div>}
+        {rules.data && items.length === 0 && <div className="empty">Không có luật nào khớp.</div>}
       </div>
 
-      <Drawer open={editing !== null} onClose={() => setEditing(null)} width={820} title={editing === "new" ? "New correlation rule" : editing ? editing.name : ""}>
+      <Drawer open={editing !== null} onClose={() => setEditing(null)} width={820} title={editing === "new" ? "Thêm luật tương quan" : editing ? editing.name : ""}>
         {editing !== null && (
           <RuleEditor
             key={editing === "new" ? "new" : editing.id}

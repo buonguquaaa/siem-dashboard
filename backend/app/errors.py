@@ -29,7 +29,7 @@ def register_error_handlers(app: Flask) -> None:
     @app.errorhandler(ValidationError)
     def _validation(e: ValidationError):
         details = [{"loc": ".".join(str(x) for x in err["loc"]), "msg": err["msg"]} for err in e.errors()]
-        return jsonify(_body("validation_error", "Request validation failed", details)), 422
+        return jsonify(_body("validation_error", "Dữ liệu gửi lên không hợp lệ", details)), 422
 
     @app.errorhandler(HTTPException)
     def _http(e: HTTPException):
@@ -38,4 +38,4 @@ def register_error_handlers(app: Flask) -> None:
     @app.errorhandler(Exception)
     def _unhandled(e: Exception):  # pragma: no cover - defensive
         log.exception("api.unhandled_error")
-        return jsonify(_body("internal_error", "Internal server error")), 500
+        return jsonify(_body("internal_error", "Lỗi máy chủ")), 500

@@ -1,10 +1,7 @@
 id: privilege_escalation
-name: Linux Privilege Escalation → Persistence
+name: "Nâng quyền trên Linux → Duy trì truy cập"
 severity: high
-description: >
-  A low-privileged service account on an application server guesses sudo passwords, abuses a
-  SUID `find` binary to get a root shell, creates a backdoor UID-0 account and installs a cron
-  job that re-downloads the payload every 5 minutes.
+description: "Một tài khoản dịch vụ quyền thấp trên máy chủ ứng dụng đoán mật khẩu sudo, lợi dụng file SUID `find` để có shell root, tạo tài khoản backdoor UID 0 và cài cron tải lại mã độc mỗi 5 phút."
 tags: [linux, privilege-escalation, persistence]
 mitre:
   - { tactic: Privilege Escalation, technique: T1548.001, name: Setuid and Setgid }
@@ -21,14 +18,14 @@ expected_rules:
   - Privilege Escalation then Persistence
   - New Local Account Created
 steps:
-  - name: sudo password guessing
+  - name: "Đoán mật khẩu sudo"
     technique: T1548.003
     source_type: auth
     repeat: 3
     delay_seconds: 0.6
     log: "{{syslog_ts}} {{host}} sudo: pam_unix(sudo:auth): authentication failure; logname={{user}} uid=1001 euid=0 tty=/dev/pts/1 ruser={{user}} rhost=  user={{user}}"
 
-  - name: Abuse SUID binary
+  - name: "Lợi dụng file có quyền SUID"
     technique: T1548.001
     source_type: endpoint
     delay_seconds: 1.0
@@ -39,19 +36,19 @@ steps:
       parent_process: bash
       command_line: "chmod u+s /usr/bin/find"
 
-  - name: Root shell via sudo
+  - name: "Lấy shell root qua sudo"
     technique: T1548.003
     source_type: auth
     delay_seconds: 1.0
     log: "{{syslog_ts}} {{host}} sudo:   {{user}} : TTY=pts/1 ; PWD=/tmp ; USER=root ; COMMAND=/usr/bin/find . -exec /bin/sh -p"
 
-  - name: Backdoor account created
+  - name: "Tạo tài khoản backdoor"
     technique: T1136.001
     source_type: auth
     delay_seconds: 1.0
     log: "{{syslog_ts}} {{host}} useradd[{{rand:3000-9000}}]: new user: name={{backdoor}}, UID=0, GID=0, home=/root, shell=/bin/bash"
 
-  - name: Cron persistence installed
+  - name: "Cài cron để duy trì truy cập"
     technique: T1053.003
     source_type: endpoint
     delay_seconds: 1.0

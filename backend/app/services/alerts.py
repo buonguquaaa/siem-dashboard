@@ -48,20 +48,20 @@ def get_alert(alert_id: str) -> Alert:
     try:
         ObjectId(alert_id)
     except (InvalidId, TypeError) as exc:
-        raise APIError(404, "not_found", "Alert not found") from exc
+        raise APIError(404, "not_found", "Không tìm thấy cảnh báo") from exc
     alert = Alert.objects(id=alert_id).first()
     if not alert:
-        raise APIError(404, "not_found", "Alert not found")
+        raise APIError(404, "not_found", "Không tìm thấy cảnh báo")
     return alert
 
 
 def transition(alert: Alert, new_status: str, actor: str, note: str | None = None) -> Alert:
     if new_status == alert.status:
-        raise APIError(409, "invalid_transition", f"Alert is already '{new_status}'")
+        raise APIError(409, "invalid_transition", f"Cảnh báo đã ở trạng thái '{new_status}'")
     allowed = TRANSITIONS.get(alert.status, ())
     if new_status not in allowed:
         raise APIError(409, "invalid_transition",
-                       f"Cannot move alert from '{alert.status}' to '{new_status}'",
+                       f"Không thể chuyển cảnh báo từ '{alert.status}' sang '{new_status}'",
                        {"allowed": list(allowed)})
     alert.status_history.append(StatusChange(from_status=alert.status, to_status=new_status, actor=actor))
     alert.status = new_status

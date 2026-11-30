@@ -6,16 +6,16 @@ import styles from "./EventTimeline.module.css";
 
 export function EventDetails({ ev }: { ev: LogEvent }) {
   const fields: [string, unknown][] = [
-    ["source_type", ev.source_type],
-    ["event_type", ev.event_type],
-    ["action", ev.action],
-    ["source", ev.source_ip ? `${ev.source_ip}${ev.source_port ? `:${ev.source_port}` : ""}` : null],
-    ["destination", ev.dest_ip || ev.dest_port ? `${ev.dest_ip ?? "?"}${ev.dest_port ? `:${ev.dest_port}` : ""}` : null],
-    ["protocol", ev.protocol],
-    ["hostname", ev.hostname],
-    ["username", ev.username],
+    ["nguồn", ev.source_type],
+    ["loại sự kiện", ev.event_type],
+    ["hành động", ev.action],
+    ["nguồn (IP:cổng)", ev.source_ip ? `${ev.source_ip}${ev.source_port ? `:${ev.source_port}` : ""}` : null],
+    ["đích (IP:cổng)", ev.dest_ip || ev.dest_port ? `${ev.dest_ip ?? "?"}${ev.dest_port ? `:${ev.dest_port}` : ""}` : null],
+    ["giao thức", ev.protocol],
+    ["máy (host)", ev.hostname],
+    ["tài khoản", ev.username],
     ["mitre", ev.mitre_technique ? `${ev.mitre_tactic ?? ""} · ${ev.mitre_technique}` : null],
-    ["ingested via", ev.ingest_source],
+    ["nạp từ", ev.ingest_source],
   ];
   return (
     <div className={styles.details}>
@@ -36,7 +36,7 @@ export function EventDetails({ ev }: { ev: LogEvent }) {
           ))}
         </div>
       )}
-      <div className="faint" style={{ fontSize: 11, margin: "6px 0 4px" }}>normalized</div>
+      <div className="faint" style={{ fontSize: 11, margin: "6px 0 4px" }}>dữ liệu đã chuẩn hóa (normalized)</div>
       <pre>{JSON.stringify(ev.normalized, null, 2)}</pre>
     </div>
   );
@@ -44,7 +44,7 @@ export function EventDetails({ ev }: { ev: LogEvent }) {
 
 export function EventTimeline({ events }: { events: LogEvent[] }) {
   const [open, setOpen] = useState<string | null>(null);
-  if (!events.length) return <div className="empty">No events</div>;
+  if (!events.length) return <div className="empty">Không có sự kiện</div>;
   const t0 = new Date(events[0].timestamp).getTime();
   return (
     <ol className={styles.timeline}>

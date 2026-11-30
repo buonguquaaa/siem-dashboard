@@ -27,7 +27,7 @@ export function Toasts() {
           <ToastTimer onClose={() => dismiss(t.id)} />
           <div className="row" style={{ justifyContent: "space-between" }}>
             <SeverityBadge severity={t.alert.severity} />
-            <button className="btn btn-ghost btn-sm" onClick={() => dismiss(t.id)} aria-label="Dismiss">
+            <button className="btn btn-ghost btn-sm" onClick={() => dismiss(t.id)} aria-label="Tắt thông báo">
               ✕
             </button>
           </div>

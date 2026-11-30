@@ -42,7 +42,7 @@ def _self_monitor(event_type: str, email: str) -> None:
 def register():
     body = parse_body(RegisterRequest)
     if User.objects(email=body.email.lower()).first():
-        raise APIError(409, "email_taken", "An account with this email already exists")
+        raise APIError(409, "email_taken", "Email này đã được đăng ký")
     user = User(email=body.email.lower(), username=body.username, password_hash=hash_password(body.password),
                 role="analyst").save()
     log.info("auth.registered", user=user.email)
@@ -59,7 +59,7 @@ def login():
     failures = int(r.get(key) or 0)
     if failures >= cfg.LOGIN_MAX_FAILURES:
         ttl = r.ttl(key)
-        raise APIError(429, "too_many_attempts", f"Too many failed attempts. Try again in {max(ttl, 1)}s")
+        raise APIError(429, "too_many_attempts", f"Sai mật khẩu quá nhiều lần. Thử lại sau {max(ttl, 1)} giây")
 
     user = User.objects(email=email).first()
     if not verify_password(user.password_hash if user else None, body.password) or not user.is_active:
@@ -68,7 +68,7 @@ def login():
         pipe.expire(key, cfg.LOGIN_LOCKOUT_SECONDS)
         pipe.execute()
         _self_monitor("login_failure", email)
-        raise APIError(401, "invalid_credentials", "Invalid email or password")
+        raise APIError(401, "invalid_credentials", "Email hoặc mật khẩu không đúng")
 
     r.delete(key)
     if needs_rehash(user.password_hash):

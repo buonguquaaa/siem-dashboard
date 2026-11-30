@@ -1,15 +1,16 @@
 import type { AlertStatus, Severity } from "@/api/types";
-import { SEVERITY_COLOR, STATUS_LABEL, mitreUrl } from "@/utils/format";
+import { SEVERITY_COLOR, SEVERITY_LABEL, STATUS_LABEL, mitreUrl } from "@/utils/format";
 
 export function SeverityBadge({ severity }: { severity: Severity }) {
   const c = SEVERITY_COLOR[severity];
   return (
     <span
       className="badge"
-      style={{ color: c, background: `color-mix(in srgb, ${c} 14%, transparent)`, borderColor: `color-mix(in srgb, ${c} 35%, transparent)` }}
+      title={`Mức độ: ${SEVERITY_LABEL[severity]} (${severity})`}
+      style={{ color: c, background: `color-mix(in srgb, ${c} 14%, transparent)`, borderColor: `color-mix(in srgb, ${c} 35%, transparent)`, textTransform: "none" }}
     >
       <span style={{ width: 6, height: 6, borderRadius: 9, background: c }} />
-      {severity}
+      {SEVERITY_LABEL[severity]}
     </span>
   );
 }
@@ -33,7 +34,7 @@ export function StatusBadge({ status }: { status: AlertStatus }) {
 
 export function MitreChip({ technique }: { technique: string }) {
   return (
-    <a className="chip" href={mitreUrl(technique)} target="_blank" rel="noreferrer noopener" title="Open in MITRE ATT&CK">
+    <a className="chip" href={mitreUrl(technique)} target="_blank" rel="noreferrer noopener" title="Mở trang MITRE ATT&CK của kỹ thuật này">
       {technique}
     </a>
   );

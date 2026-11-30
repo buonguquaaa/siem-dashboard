@@ -1,10 +1,7 @@
 id: phishing_c2
-name: Phishing → Macro Execution → C2 Beaconing
+name: "Phishing → Chạy macro độc → Kết nối C2"
 severity: critical
-description: >
-  A user clicks a phishing link and opens a macro-enabled invoice. Word spawns an encoded
-  PowerShell stager, the attacker runs discovery commands, and the implant beacons to its
-  C2 server over HTTPS. Suricata recognises the beacon pattern.
+description: "Người dùng bấm vào link phishing và mở file hóa đơn có macro. Word sinh ra một lệnh PowerShell đã mã hóa, kẻ tấn công chạy lệnh trinh sát, và mã độc liên tục gọi về máy chủ điều khiển (C2) qua HTTPS. Suricata nhận ra kiểu beacon này."
 tags: [windows, phishing, powershell, c2]
 mitre:
   - { tactic: Initial Access, technique: T1566.001, name: Spearphishing Attachment }
@@ -23,7 +20,7 @@ expected_rules:
   - C2 Beaconing
   - High Severity IDS Alert
 steps:
-  - name: User clicks phishing link and downloads invoice
+  - name: "Người dùng bấm link phishing và tải file hóa đơn"
     technique: T1566.002
     source_type: proxy
     delay_seconds: 1.0
@@ -37,7 +34,7 @@ steps:
       category: phishing
       bytes_in: 48211
 
-  - name: Word opens the macro document
+  - name: "Word mở tài liệu chứa macro"
     source_type: endpoint
     delay_seconds: 1.0
     log:
@@ -48,7 +45,7 @@ steps:
       parent_process: explorer.exe
       command_line: '"C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE" /n "C:\Users\{{user}}\Downloads\invoice_8812.docm"'
 
-  - name: Macro spawns encoded PowerShell stager
+  - name: "Macro chạy PowerShell đã mã hóa (-enc)"
     technique: T1059.001
     source_type: endpoint
     delay_seconds: 1.5
@@ -59,7 +56,7 @@ steps:
       parent_process: WINWORD.EXE
       command_line: "powershell.exe -NoP -W Hidden -enc SQBFAFgAIAAoAE4AZQB3AC0ATwBiAGoAZQBjAHQAIABOAGUAdAAuAFcAZQBiAEMAbABpAGUAbgB0ACkA"
 
-  - name: Discovery commands
+  - name: "Chạy lệnh trinh sát hệ thống"
     technique: T1033
     source_type: endpoint
     repeat: 2
@@ -72,7 +69,7 @@ steps:
       parent_process: powershell.exe
       command_line: "cmd.exe /c {{item}}"
 
-  - name: Implant beacons to C2 over HTTPS
+  - name: "Mã độc gọi về máy chủ C2 qua HTTPS (beacon)"
     technique: T1071.001
     source_type: proxy
     repeat: 6
@@ -89,7 +86,7 @@ steps:
       bytes_out: 512
       user_agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
 
-  - name: Suricata detects beacon (eve.json)
+  - name: "Suricata phát hiện beacon (eve.json)"
     technique: T1071.001
     source_type: ids
     delay_seconds: 0.5
