@@ -9,6 +9,7 @@ import json
 import re
 import time
 
+import redis
 import structlog
 from flask import Blueprint, Response, current_app, request, stream_with_context
 
@@ -34,7 +35,7 @@ def stream_alerts():
         last_id = "$"
     if last_id == "$":
         last_id = stream.last_id(cfg.ALERT_STREAM)
-    block_ms = 15000 if not cfg.TESTING else 50
+    block_ms = 10000 if not cfg.TESTING else 50
     max_seconds = float(request.args.get("max_seconds", 0) or 0) if cfg.TESTING else 0
 
     @stream_with_context
@@ -45,7 +46,14 @@ def stream_alerts():
         yield f"retry: 3000\nevent: hello\ndata: {json.dumps({'user': user.username})}\n\n"
         try:
             while True:
-                msgs = stream.tail(cfg.ALERT_STREAM, last_id=last_id, block_ms=block_ms)
+                try:
+                    msgs = stream.tail(cfg.ALERT_STREAM, last_id=last_id, block_ms=block_ms)
+                except (redis.TimeoutError, redis.ConnectionError):
+                    # A transient Redis hiccup must not drop the client: keep the
+                    # connection open and retry from the same stream position.
+                    log.warning("sse.redis_retry", user=user.email)
+                    msgs = []
+                    time.sleep(0.5)
                 if not msgs:
                     yield ": keep-alive\n\n"  # comment frame keeps proxies from closing idle connections
                 for m in msgs:

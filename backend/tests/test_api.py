@@ -318,3 +318,30 @@ def test_bundled_sample_logs_import(client, analyst_headers, worker):
     assert {"SSH Brute Force", "Password Spraying", "Account Takeover then Privilege Escalation",
             "SSH Lateral Movement", "New Local Account Created", "Port Scan Detected",
             "High Severity IDS Alert"} <= names, names
+
+
+def test_sse_survives_redis_timeout(client, analyst_headers, app, monkeypatch):
+    """Regression: a Redis read timeout during XREAD must not terminate the SSE response."""
+    import redis as redis_lib
+
+    from app.extensions import get_stream
+
+    s = get_stream()
+    real_tail = s.tail
+    calls = {"n": 0}
+
+    def flaky_tail(*args, **kwargs):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            raise redis_lib.TimeoutError("Timeout reading from socket")
+        return real_tail(*args, **kwargs)
+
+    monkeypatch.setattr(s, "tail", flaky_tail)
+    s.publish(app.config["SIEM"].ALERT_STREAM, {"type": "alert.created", "alert": {"id": "a0"}})
+    first = s.last_id(app.config["SIEM"].ALERT_STREAM)
+    s.publish(app.config["SIEM"].ALERT_STREAM, {"type": "alert.created", "alert": {"id": "after-timeout"}})
+    ticket = client.post("/api/v1/stream/ticket", headers=analyst_headers).get_json()["ticket"]
+    r = client.get(f"/api/v1/stream/alerts?ticket={ticket}&max_seconds=0.6", headers={"Last-Event-ID": first})
+    body = r.data.decode()  # consuming the body drives the streaming generator
+    assert r.status_code == 200
+    assert calls["n"] >= 2 and '"after-timeout"' in body
