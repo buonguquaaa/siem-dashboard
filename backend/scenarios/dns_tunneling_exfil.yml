@@ -1,0 +1,85 @@
+id: dns_tunneling_exfil
+name: DNS Tunneling C2 & Data Exfiltration
+severity: high
+description: >
+  A compromised workstation runs a DNS tunneling client (iodine/dnscat-style). Data is chunked,
+  hex-encoded and sent as TXT queries for unique subdomains of an attacker-controlled domain.
+  Suricata also flags the excessive TXT traffic.
+tags: [dns, c2, exfiltration]
+mitre:
+  - { tactic: Command and Control, technique: T1071.004, name: "Application Layer Protocol: DNS" }
+  - { tactic: Exfiltration, technique: T1048.003, name: Exfiltration Over Unencrypted Non-C2 Protocol }
+variables:
+  host: ws-07
+  host_ip: 10.0.2.27
+  resolver_ip: 10.0.0.2
+  c2_domain: tunnel-cdn.net
+expected_rules:
+  - DNS Tunneling Suspected
+  - DNS Exfiltration — High Unique Subdomains
+  - High Severity IDS Alert
+steps:
+  - name: Normal browsing DNS lookups (baseline noise)
+    source_type: dns
+    repeat: 5
+    delay_seconds: 0.3
+    items: [www.google.com, outlook.office365.com, github.com, slack.com, archive.ubuntu.com]
+    log:
+      src_ip: "{{host_ip}}"
+      dst_ip: "{{resolver_ip}}"
+      hostname: "{{host}}"
+      query: "{{item}}"
+      query_type: A
+      rcode: NOERROR
+
+  - name: Tunnel handshake + data chunks over TXT queries
+    technique: T1071.004
+    source_type: dns
+    repeat: 30
+    delay_seconds: 0.2
+    log:
+      src_ip: "{{host_ip}}"
+      dst_ip: "{{resolver_ip}}"
+      hostname: "{{host}}"
+      query: "{{hex:52}}.{{hex:6}}.{{c2_domain}}"
+      query_type: TXT
+      rcode: NOERROR
+
+  - name: Suricata flags excessive TXT queries (eve.json)
+    technique: T1071.004
+    source_type: ids
+    delay_seconds: 0.5
+    log:
+      flow_id: "{{rand:100000000-999999999}}"
+      in_iface: eth1
+      event_type: alert
+      src_ip: "{{host_ip}}"
+      src_port: "{{rand:40000-60000}}"
+      dest_ip: "{{resolver_ip}}"
+      dest_port: 53
+      proto: UDP
+      app_proto: dns
+      host: ids-sensor-01
+      alert:
+        action: allowed
+        gid: 1
+        signature_id: 9000101
+        rev: 1
+        signature: "LAB DNS Possible DNS tunneling - long high-entropy TXT queries"
+        category: Potentially Bad Traffic
+        severity: 1
+        metadata:
+          mitre_technique_id: [T1071.004]
+          mitre_tactic_name: [command_and_control]
+
+  - name: Exfiltration continues
+    technique: T1048.003
+    source_type: dns
+    repeat: 10
+    delay_seconds: 0.2
+    log:
+      src_ip: "{{host_ip}}"
+      dst_ip: "{{resolver_ip}}"
+      hostname: "{{host}}"
+      query: "{{hex:60}}.{{hex:6}}.{{c2_domain}}"
+      query_type: TXT

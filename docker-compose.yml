@@ -1,0 +1,72 @@
+name: siem
+
+x-backend-env: &backend-env
+  SIEM_ENV: production
+  MONGO_URI: mongodb://mongodb:27017/siem
+  REDIS_URL: redis://redis:6379/0
+  SIEM_JWT_SECRET: ${SIEM_JWT_SECRET:?set SIEM_JWT_SECRET in .env (see .env.example)}
+  SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-Admin@12345}
+  SEED_ANALYST_PASSWORD: ${SEED_ANALYST_PASSWORD:-Analyst@12345}
+
+services:
+  mongodb:
+    image: mongo:7.0
+    restart: unless-stopped
+    volumes: [mongo_data:/data/db]
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7.4-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    volumes: [redis_data:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build: { context: ./backend, target: runtime }
+    restart: unless-stopped
+    environment:
+      <<: *backend-env
+      SEED_ON_STARTUP: "true"
+    depends_on:
+      mongodb: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://localhost:5000/api/v1/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  worker:
+    build: { context: ./backend, target: runtime }
+    restart: unless-stopped
+    command: ["python", "-m", "app.worker"]
+    environment:
+      <<: *backend-env
+      SEED_ON_STARTUP: "false"
+    depends_on:
+      backend: { condition: service_healthy }
+
+  frontend:
+    build: { context: ./frontend }
+    restart: unless-stopped
+    ports: ["${SIEM_HTTP_PORT:-8080}:80"]
+    depends_on:
+      backend: { condition: service_healthy }
+
+  # One-shot test runner: docker compose --profile test run --rm tests
+  tests:
+    profiles: [test]
+    build: { context: ./backend, target: test }
+
+volumes:
+  mongo_data:
+  redis_data:

@@ -1,0 +1,83 @@
+id: brute_force_lateral
+name: SSH Brute Force → Lateral Movement
+severity: critical
+description: >
+  An external attacker scans the DMZ, sprays common usernames over SSH, then brute-forces the
+  `deploy` account until a password is guessed. With a foothold on web01 the attacker escalates
+  to root with sudo and pivots over SSH (public-key) to internal servers.
+tags: [linux, ssh, credential-access, lateral-movement]
+mitre:
+  - { tactic: Discovery, technique: T1046, name: Network Service Discovery }
+  - { tactic: Credential Access, technique: T1110.003, name: Password Spraying }
+  - { tactic: Credential Access, technique: T1110.001, name: Password Guessing }
+  - { tactic: Initial Access, technique: T1078, name: Valid Accounts }
+  - { tactic: Privilege Escalation, technique: T1548.003, name: Sudo and Sudo Caching }
+  - { tactic: Lateral Movement, technique: T1021.004, name: "Remote Services: SSH" }
+variables:
+  attacker_ip: { random_ip: 203.0.113.0/24 }   # RFC 5737 documentation range
+  victim_host: web01
+  victim_ip: 10.0.1.10
+  user: deploy
+expected_rules:
+  - Port Scan Detected
+  - Password Spraying
+  - SSH Brute Force
+  - Brute Force Followed by Successful Login
+  - Account Takeover then Privilege Escalation
+  - SSH Lateral Movement
+steps:
+  - name: Reconnaissance — port scan of web01
+    technique: T1046
+    source_type: firewall
+    repeat: 20
+    delay_seconds: 0.1
+    items: [21, 22, 23, 25, 53, 80, 110, 135, 139, 143, 443, 445, 993, 1433, 3306, 3389, 5432, 5900, 6379, 8080]
+    log:
+      hostname: fw-edge-01
+      src_ip: "{{attacker_ip}}"
+      src_port: "{{rand:40000-65000}}"
+      dst_ip: "{{victim_ip}}"
+      dst_port: "{{item}}"
+      proto: tcp
+      action: deny
+      rule_name: DMZ-DEFAULT-DENY
+
+  - name: Password spraying common usernames
+    technique: T1110.003
+    source_type: auth
+    repeat: 9
+    delay_seconds: 0.3
+    items: [admin, root, oracle, test, ubuntu, postgres, git, guest, ftpuser]
+    log: "{{syslog_ts}} {{victim_host}} sshd[{{rand:2000-9000}}]: Failed password for invalid user {{item}} from {{attacker_ip}} port {{rand:30000-60000}} ssh2"
+
+  - name: Brute force against 'deploy'
+    technique: T1110.001
+    source_type: auth
+    repeat: 8
+    delay_seconds: 0.25
+    log: "{{syslog_ts}} {{victim_host}} sshd[{{rand:2000-9000}}]: Failed password for {{user}} from {{attacker_ip}} port {{rand:30000-60000}} ssh2"
+
+  - name: Password guessed — successful login
+    technique: T1078
+    source_type: auth
+    delay_seconds: 1.0
+    log: "{{syslog_ts}} {{victim_host}} sshd[{{rand:2000-9000}}]: Accepted password for {{user}} from {{attacker_ip}} port {{rand:30000-60000}} ssh2"
+
+  - name: Session opened
+    source_type: auth
+    delay_seconds: 0.5
+    log: "{{syslog_ts}} {{victim_host}} sshd[{{rand:2000-9000}}]: pam_unix(sshd:session): session opened for user {{user}}(uid=1001) by (uid=0)"
+
+  - name: Privilege escalation via sudo
+    technique: T1548.003
+    source_type: auth
+    delay_seconds: 1.5
+    log: "{{syslog_ts}} {{victim_host}} sudo:   {{user}} : TTY=pts/0 ; PWD=/home/{{user}} ; USER=root ; COMMAND=/bin/bash"
+
+  - name: Lateral movement over SSH to internal hosts
+    technique: T1021.004
+    source_type: auth
+    repeat: 3
+    delay_seconds: 1.0
+    items: [db01, app02, backup01]
+    log: "{{syslog_ts}} {{item}} sshd[{{rand:2000-9000}}]: Accepted publickey for {{user}} from {{victim_ip}} port {{rand:30000-60000}} ssh2: ED25519 SHA256:Zk3mJ8rTq0aBcD"

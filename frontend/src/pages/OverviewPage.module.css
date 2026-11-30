@@ -1,0 +1,54 @@
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 14px;
+  margin-bottom: 16px;
+}
+.kpi { display: flex; flex-direction: column; gap: 4px; border-top: 3px solid var(--border-strong); }
+.kpiLabel { font-size: 12px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.06em; font-weight: 600; }
+.kpiValue { font-size: 28px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+
+.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.wide { grid-column: span 2; }
+@media (max-width: 1200px) {
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  .grid { grid-template-columns: minmax(0, 1fr); }
+  .wide { grid-column: auto; }
+}
+
+.segment { display: flex; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 3px; }
+.segment button {
+  border: 0;
+  background: transparent;
+  color: var(--text-dim);
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 5px;
+  cursor: pointer;
+  font: 600 12px var(--sans);
+}
+.segment .on { background: var(--accent-soft); color: var(--accent); }
+
+.legend { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; font-size: 12px; margin-top: 6px; }
+.legend div { display: flex; align-items: center; gap: 6px; text-transform: capitalize; }
+.legend span { width: 8px; height: 8px; border-radius: 2px; }
+.legend b { margin-left: auto; font-variant-numeric: tabular-nums; }
+.legend em { font-style: normal; font-size: 10px; }
+
+.barCell { position: relative; min-width: 90px; height: 20px; display: flex; align-items: center; }
+.barCell div { position: absolute; left: 0; top: 3px; bottom: 3px; background: rgba(249, 115, 22, 0.25); border-radius: 3px; }
+.barCell span { position: relative; padding-left: 6px; font-variant-numeric: tabular-nums; font-weight: 600; }
+
+.recent { display: flex; flex-direction: column; gap: 4px; }
+.recentItem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  min-width: 0;
+}
+.recentItem:hover { background: var(--panel-2); text-decoration: none; }

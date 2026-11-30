@@ -1,0 +1,23 @@
+Mar  5 10:21:58 web01 sshd[2210]: Invalid user oracle from 203.0.113.77 port 40000
+Mar  5 10:21:58 web01 sshd[2210]: Failed password for invalid user oracle from 203.0.113.77 port 40000 ssh2
+Mar  5 10:21:59 web01 sshd[2212]: Failed password for invalid user admin from 203.0.113.77 port 40002 ssh2
+Mar  5 10:22:00 web01 sshd[2214]: Failed password for invalid user test from 203.0.113.77 port 40004 ssh2
+Mar  5 10:22:01 web01 sshd[2216]: Failed password for invalid user ubuntu from 203.0.113.77 port 40006 ssh2
+Mar  5 10:22:02 web01 sshd[2218]: Failed password for invalid user postgres from 203.0.113.77 port 40008 ssh2
+Mar  5 10:22:03 web01 sshd[2220]: Failed password for invalid user git from 203.0.113.77 port 40010 ssh2
+Mar  5 10:22:04 web01 sshd[2222]: Failed password for invalid user guest from 203.0.113.77 port 40012 ssh2
+Mar  5 10:22:05 web01 sshd[2224]: Failed password for root from 203.0.113.77 port 40014 ssh2
+Mar  5 10:22:06 web01 sshd[2226]: Failed password for deploy from 203.0.113.77 port 40016 ssh2
+Mar  5 10:22:07 web01 sshd[2228]: Failed password for deploy from 203.0.113.77 port 40018 ssh2
+Mar  5 10:22:08 web01 sshd[2230]: Failed password for deploy from 203.0.113.77 port 40020 ssh2
+Mar  5 10:22:09 web01 sshd[2232]: Failed password for deploy from 203.0.113.77 port 40022 ssh2
+Mar  5 10:22:10 web01 sshd[2234]: Failed password for deploy from 203.0.113.77 port 40024 ssh2
+Mar  5 10:22:41 web01 sshd[2299]: Accepted password for deploy from 203.0.113.77 port 40090 ssh2
+Mar  5 10:22:41 web01 sshd[2299]: pam_unix(sshd:session): session opened for user deploy(uid=1001) by (uid=0)
+Mar  5 10:23:15 web01 sudo:   deploy : TTY=pts/0 ; PWD=/home/deploy ; USER=root ; COMMAND=/bin/bash
+Mar  5 10:23:15 web01 sudo: pam_unix(sudo:session): session opened for user root(uid=0) by deploy(uid=1001)
+Mar  5 10:24:02 web01 useradd[3101]: new user: name=sysbackup, UID=1002, GID=1002, home=/home/sysbackup, shell=/bin/bash
+Mar  5 10:25:30 db01 sshd[811]: Accepted publickey for deploy from 10.0.1.10 port 51022 ssh2: ED25519 SHA256:Zk3mJ8rTq0aBcD
+Mar  5 10:26:10 app02 sshd[912]: Accepted publickey for deploy from 10.0.1.10 port 51040 ssh2: ED25519 SHA256:Zk3mJ8rTq0aBcD
+Mar  5 10:27:45 backup01 sshd[455]: Accepted publickey for deploy from 10.0.1.10 port 51077 ssh2: ED25519 SHA256:Zk3mJ8rTq0aBcD
+Mar  5 10:30:00 web01 sshd[2400]: Accepted publickey for ops from 10.0.9.5 port 60001 ssh2: RSA SHA256:aaaa

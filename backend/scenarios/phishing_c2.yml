@@ -1,0 +1,117 @@
+id: phishing_c2
+name: Phishing → Macro Execution → C2 Beaconing
+severity: critical
+description: >
+  A user clicks a phishing link and opens a macro-enabled invoice. Word spawns an encoded
+  PowerShell stager, the attacker runs discovery commands, and the implant beacons to its
+  C2 server over HTTPS. Suricata recognises the beacon pattern.
+tags: [windows, phishing, powershell, c2]
+mitre:
+  - { tactic: Initial Access, technique: T1566.001, name: Spearphishing Attachment }
+  - { tactic: Execution, technique: T1059.001, name: PowerShell }
+  - { tactic: Discovery, technique: T1033, name: System Owner/User Discovery }
+  - { tactic: Command and Control, technique: T1071.001, name: Web Protocols }
+variables:
+  host: WS-12
+  host_ip: 10.0.3.12
+  user: jdoe
+  phish_domain: login-micros0ft-support.com
+  c2_domain: cdn-update-check.net
+  c2_ip: 198.51.100.66
+expected_rules:
+  - Phishing to Execution to C2
+  - C2 Beaconing
+  - High Severity IDS Alert
+steps:
+  - name: User clicks phishing link and downloads invoice
+    technique: T1566.002
+    source_type: proxy
+    delay_seconds: 1.0
+    log:
+      src_ip: "{{host_ip}}"
+      hostname: "{{host}}"
+      user: "{{user}}"
+      url: "http://{{phish_domain}}/owa/invoice_8812.docm"
+      method: GET
+      status_code: 200
+      category: phishing
+      bytes_in: 48211
+
+  - name: Word opens the macro document
+    source_type: endpoint
+    delay_seconds: 1.0
+    log:
+      hostname: "{{host}}"
+      user: "{{user}}"
+      event_type: process_create
+      process_name: WINWORD.EXE
+      parent_process: explorer.exe
+      command_line: '"C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE" /n "C:\Users\{{user}}\Downloads\invoice_8812.docm"'
+
+  - name: Macro spawns encoded PowerShell stager
+    technique: T1059.001
+    source_type: endpoint
+    delay_seconds: 1.5
+    log:
+      hostname: "{{host}}"
+      user: "{{user}}"
+      process_name: powershell.exe
+      parent_process: WINWORD.EXE
+      command_line: "powershell.exe -NoP -W Hidden -enc SQBFAFgAIAAoAE4AZQB3AC0ATwBiAGoAZQBjAHQAIABOAGUAdAAuAFcAZQBiAEMAbABpAGUAbgB0ACkA"
+
+  - name: Discovery commands
+    technique: T1033
+    source_type: endpoint
+    repeat: 2
+    delay_seconds: 0.8
+    items: ["whoami /all", "net user /domain"]
+    log:
+      hostname: "{{host}}"
+      user: "{{user}}"
+      process_name: cmd.exe
+      parent_process: powershell.exe
+      command_line: "cmd.exe /c {{item}}"
+
+  - name: Implant beacons to C2 over HTTPS
+    technique: T1071.001
+    source_type: proxy
+    repeat: 6
+    delay_seconds: 1.0
+    log:
+      src_ip: "{{host_ip}}"
+      dst_ip: "{{c2_ip}}"
+      hostname: "{{host}}"
+      user: "{{user}}"
+      url: "https://{{c2_domain}}/api/v2/updates?id={{hex:8}}"
+      method: POST
+      status_code: 200
+      category: malicious
+      bytes_out: 512
+      user_agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+
+  - name: Suricata detects beacon (eve.json)
+    technique: T1071.001
+    source_type: ids
+    delay_seconds: 0.5
+    log:
+      flow_id: "{{rand:100000000-999999999}}"
+      in_iface: eth1
+      event_type: alert
+      src_ip: "{{host_ip}}"
+      src_port: "{{rand:49152-65535}}"
+      dest_ip: "{{c2_ip}}"
+      dest_port: 443
+      proto: TCP
+      app_proto: tls
+      host: ids-sensor-01
+      alert:
+        action: allowed
+        gid: 1
+        signature_id: 9000201
+        rev: 2
+        signature: "LAB MALWARE Cobalt Strike style HTTPS beacon observed"
+        category: A Network Trojan was detected
+        severity: 1
+        metadata:
+          mitre_technique_id: [T1071.001]
+          mitre_tactic_name: [command_and_control]

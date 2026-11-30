@@ -1,0 +1,179 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { api, errorMessage } from "@/api/client";
+import type { Paginated, Scenario, ScenarioRun } from "@/api/types";
+import { MitreChip, SeverityBadge } from "@/components/Badges";
+import { PageHeader } from "@/components/Layout";
+import { fmtTime, timeAgo } from "@/utils/format";
+import styles from "./ScenariosPage.module.css";
+
+const SPEEDS = [0.5, 1, 2, 5];
+const ACTIVE = new Set(["pending", "running"]);
+
+export default function ScenariosPage() {
+  const qc = useQueryClient();
+  const [runId, setRunId] = useState<string | null>(null);
+  const [speed, setSpeed] = useState(1);
+  const [error, setError] = useState<string | null>(null);
+
+  const scenarios = useQuery({ queryKey: ["scenarios"], queryFn: () => api.get<{ items: Scenario[] }>("/scenarios") });
+  const runs = useQuery({
+    queryKey: ["scenario-runs"],
+    queryFn: () => api.get<Paginated<ScenarioRun>>("/scenarios/runs", { page_size: 10 }),
+    refetchInterval: 5000,
+  });
+  const run = useQuery({
+    queryKey: ["scenario-run", runId],
+    queryFn: () => api.get<ScenarioRun>(`/scenarios/runs/${runId}`),
+    enabled: !!runId,
+    // Keep polling for a few seconds after completion so late correlation alerts appear.
+    refetchInterval: (q) => {
+      const d = q.state.data;
+      if (!d) return 1000;
+      if (ACTIVE.has(d.status)) return 1000;
+      return d.finished_at && Date.now() - new Date(d.finished_at).getTime() < 8000 ? 1000 : false;
+    },
+  });
+
+  const start = useMutation({
+    mutationFn: (id: string) => api.post<ScenarioRun>(`/scenarios/${id}/run`, { speed }),
+    onSuccess: (r) => {
+      setRunId(r.id);
+      setError(null);
+      qc.invalidateQueries({ queryKey: ["scenario-runs"] });
+    },
+    onError: (e) => setError(errorMessage(e)),
+  });
+  const cancel = useMutation({
+    mutationFn: (id: string) => api.post(`/scenarios/runs/${id}/cancel`),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["scenario-run", runId] }),
+  });
+
+  const activeScenario = scenarios.data?.items.find((s) => s.id === run.data?.scenario_id);
+  const firedRules = new Set(run.data?.alerts?.map((a) => a.rule_name));
+
+  return (
+    <>
+      <PageHeader
+        title="Attack Scenarios"
+        subtitle="MITRE ATT&CK playbooks (YAML) replayed through the real ingestion pipeline. Watch the correlation engine raise alerts live."
+      >
+        <label className="row faint" style={{ fontSize: 12, gap: 6 }}>
+          Speed
+          <select className="select" value={speed} onChange={(e) => setSpeed(Number(e.target.value))}>
+            {SPEEDS.map((s) => <option key={s} value={s}>{s}×</option>)}
+          </select>
+        </label>
+      </PageHeader>
+      {error && <div className="error-text" style={{ marginBottom: 10 }}>{error}</div>}
+
+      {run.data && (
+        <section className={`panel ${styles.live}`}>
+          <div className="row">
+            <span className={styles.liveDot} data-status={run.data.status} />
+            <strong>{run.data.scenario_name}</strong>
+            <span className="chip">{run.data.status}</span>
+            <span className="faint" style={{ fontSize: 12 }}>started {timeAgo(run.data.started_at)} by {run.data.started_by}</span>
+            <span className="spacer" />
+            {ACTIVE.has(run.data.status) && <button className="btn btn-sm btn-danger" onClick={() => cancel.mutate(run.data!.id)}>■ Stop</button>}
+            <button className="btn btn-sm btn-ghost" onClick={() => setRunId(null)}>Hide</button>
+          </div>
+          <div className="progress" style={{ margin: "12px 0 6px" }}><div style={{ width: `${Math.round(run.data.progress * 100)}%` }} /></div>
+          <div className="row faint" style={{ fontSize: 12 }}>
+            <span>{run.data.events_sent} / {run.data.total_events} events injected</span>
+            {run.data.current_step && <span>· step: <b className="muted">{run.data.current_step}</b></span>}
+            {Object.entries(run.data.variables).map(([k, v]) => <span key={k} className="chip">{k}={String(v)}</span>)}
+          </div>
+          <div className={styles.liveGrid}>
+            <div>
+              <h3 className={styles.h3}>Expected detections</h3>
+              <ul className={styles.checklist}>
+                {activeScenario?.expected_rules.map((r) => (
+                  <li key={r} data-hit={firedRules.has(r)}>
+                    <span>{firedRules.has(r) ? "✓" : "○"}</span>
+                    {r}
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div>
+              <h3 className={styles.h3}>Alerts raised ({run.data.alerts?.length ?? 0})</h3>
+              {(run.data.alerts ?? []).length === 0 && <div className="faint">Waiting for correlation…</div>}
+              <div className={styles.alertList}>
+                {run.data.alerts?.map((a) => (
+                  <Link key={a.id} to={`/alerts?id=${a.id}`} className={styles.alertItem}>
+                    <SeverityBadge severity={a.severity} />
+                    <span className="truncate" style={{ flex: 1 }}>{a.rule_name}</span>
+                    <span className="mono faint truncate" style={{ fontSize: 11, maxWidth: 160 }}>{a.group_value}</span>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
+      <div className={styles.grid}>
+        {scenarios.isLoading && Array.from({ length: 4 }).map((_, i) => <div key={i} className="skeleton" style={{ height: 320 }} />)}
+        {scenarios.data?.items.map((s) => (
+          <article key={s.id} className={`panel ${styles.card}`}>
+            <div className="row">
+              <SeverityBadge severity={s.severity} />
+              {s.tags.map((t) => <span key={t} className="chip">#{t}</span>)}
+            </div>
+            <h2 className={styles.title}>{s.name}</h2>
+            <p className="faint" style={{ margin: 0, fontSize: 13 }}>{s.description}</p>
+            <div className={styles.chain}>
+              {s.mitre.map((m, i) => (
+                <div key={m.technique} className={styles.chainItem}>
+                  {i > 0 && <span className={styles.arrow}>→</span>}
+                  <div>
+                    <div className="faint" style={{ fontSize: 10.5, textTransform: "uppercase", letterSpacing: "0.05em" }}>{m.tactic}</div>
+                    <MitreChip technique={m.technique} />
+                    <div style={{ fontSize: 11.5 }}>{m.name}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <details>
+              <summary className="faint" style={{ cursor: "pointer", fontSize: 12 }}>{s.steps_summary.length} steps · {s.total_events} events · ~{Math.ceil(s.estimated_seconds / speed)}s at {speed}×</summary>
+              <ol className={styles.steps}>
+                {s.steps_summary.map((st, i) => (
+                  <li key={i}>
+                    <span className="chip">{st.source_type}</span> {st.name} {st.repeat > 1 && <span className="faint">×{st.repeat}</span>}
+                  </li>
+                ))}
+              </ol>
+            </details>
+            <div className="spacer" />
+            <button className="btn btn-primary" disabled={start.isPending} onClick={() => start.mutate(s.id)}>▶ Run simulation</button>
+          </article>
+        ))}
+      </div>
+
+      <section className="panel" style={{ marginTop: 16 }}>
+        <div className="panel-title">Recent runs</div>
+        {runs.data?.items.length ? (
+          <table className="table">
+            <thead><tr><th>Scenario</th><th>Status</th><th>Events</th><th>Started</th><th>By</th><th /></tr></thead>
+            <tbody>
+              {runs.data.items.map((r) => (
+                <tr key={r.id}>
+                  <td>{r.scenario_name}</td>
+                  <td><span className="chip">{r.status}</span></td>
+                  <td>{r.events_sent} / {r.total_events}</td>
+                  <td className="faint">{fmtTime(r.started_at)}</td>
+                  <td className="faint">{r.started_by}</td>
+                  <td><button className="btn btn-sm btn-ghost" onClick={() => setRunId(r.id)}>View</button></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : (
+          <div className="empty">No simulations run yet.</div>
+        )}
+      </section>
+    </>
+  );
+}
