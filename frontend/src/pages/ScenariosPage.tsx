@@ -99,7 +99,16 @@ export default function ScenariosPage() {
             </div>
             <div>
               <h3 className={styles.h3}>Alerts raised ({run.data.alerts?.length ?? 0})</h3>
-              {(run.data.alerts ?? []).length === 0 && <div className="faint">Waiting for correlation…</div>}
+              {(run.data.alerts ?? []).length === 0 &&
+                (ACTIVE.has(run.data.status) ? (
+                  <div className="faint">Waiting for correlation…</div>
+                ) : (
+                  <div className="faint" style={{ fontSize: 13 }}>
+                    No new alerts. If this playbook ran recently, its rules are still in <b>cooldown</b> for the same entities
+                    (e.g. host <code>{String(run.data.variables.host ?? "")}</code>), so duplicates are suppressed by design — see the
+                    rule's cooldown setting.
+                  </div>
+                ))}
               <div className={styles.alertList}>
                 {run.data.alerts?.map((a) => (
                   <Link key={a.id} to={`/alerts?id=${a.id}`} className={styles.alertItem}>

@@ -1,5 +1,20 @@
 # SIEM Dashboard — Real-time Detection & SOC Triage Platform
 
+![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
+![Flask](https://img.shields.io/badge/Flask-3-000000?logo=flask)
+![MongoDB](https://img.shields.io/badge/MongoDB-7-47A248?logo=mongodb&logoColor=white)
+![Redis](https://img.shields.io/badge/Redis_Streams-7-DC382D?logo=redis&logoColor=white)
+![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
+![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker_Compose-ready-2496ED?logo=docker&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-122_passing-brightgreen)
+![MITRE ATT&CK](https://img.shields.io/badge/MITRE_ATT%26CK-mapped-E4002B)
+
+> 🇻🇳 **Báo cáo chi tiết tiếng Việt:** [docs/BAO_CAO_DU_AN.md](docs/BAO_CAO_DU_AN.md) · Sample incident report:
+> [SAMPLE_INCIDENT_REPORT.md](SAMPLE_INCIDENT_REPORT.md)
+
+![Overview dashboard](docs/images/02-overview.png)
+
 A self-contained **Security Information and Event Management** system built for SOC Tier 1/2 workflows:
 heterogeneous logs are **normalized**, pushed through a **Redis Streams** pipeline, evaluated by a
 **correlation engine with three rule types** (threshold · sequence · aggregation), and turned into
@@ -13,7 +28,7 @@ It ingests **real log formats** (Linux `auth.log`, Suricata `eve.json`, iptables
 |---|---|
 | **Backend** | Python 3.12, Flask 3, MongoEngine (MongoDB 7), redis-py (Redis 7 Streams), Pydantic v2, PyJWT + Argon2id, structlog, gunicorn (gthread) |
 | **Frontend** | React 19, TypeScript, Vite, TanStack Query, Zustand, Recharts, CSS Modules |
-| **Infra / QA** | Docker Compose (nginx · backend · worker · mongodb · redis), pytest (121 tests, mongomock + fakeredis) |
+| **Infra / QA** | Docker Compose (nginx · backend · worker · mongodb · redis), pytest (122 tests, mongomock + fakeredis) |
 
 ---
 
@@ -62,6 +77,18 @@ It ingests **real log formats** (Linux `auth.log`, Suricata `eve.json`, iptables
   **60-second, stream-scoped ticket** (`typ=stream`); access tokens are rejected on the stream endpoint.
 - **Alert-storm control.** Per-`(rule, group)` cooldown; suppressed hits are counted and exposed in pipeline stats.
 - **Explainable severity.** Every event stores `normalized.severity_reasons` (e.g. *"privileged account targeted (root)"*).
+
+---
+
+## Screenshots
+
+| Live alerts & triage | Alert detail: timeline, MITRE, triage |
+|---|---|
+| ![Alerts](docs/images/03-alerts.png) | ![Alert drawer](docs/images/04-alert-drawer.png) |
+| **Attack scenario running — every expected detection fires** | **Rule editor with dry-run test** |
+| ![Scenario](docs/images/09-scenario-live.png) | ![Rule test](docs/images/08-rule-editor-test.png) |
+| **Log Explorer** | **Import real log files** |
+| ![Logs](docs/images/05-logs.png) | ![Import](docs/images/06-import.png) |
 
 ---
 
@@ -166,7 +193,7 @@ docker compose --profile test run --rm tests
 ```powershell
 # backend (needs MongoDB + Redis, e.g. `docker compose up -d mongodb redis` with ports published)
 cd backend; python -m venv .venv; .venv\Scripts\pip install -r requirements-dev.txt
-.venv\Scripts\python -m pytest                       # 121 tests, no external services needed
+.venv\Scripts\python -m pytest                       # 122 tests, no external services needed
 $env:RUN_EMBEDDED_WORKER="true"; .venv\Scripts\flask --app wsgi run
 # frontend
 cd frontend; npm install; npm run dev                # http://localhost:5173, proxies /api to :5000
@@ -245,7 +272,7 @@ docker-compose.yml · SAMPLE_INCIDENT_REPORT.md
 
 ## Testing
 
-`backend/tests` — **121 tests**: every operator and window/cooldown/ordering edge case of the three rule types
+`backend/tests` — **122 tests**: every operator and window/cooldown/ordering edge case of the three rule types
 (incl. out-of-order events, sliding sequence start, rule hot-reload, a 4-thread concurrency test), parsers for real
 `auth.log`/`eve.json`/UFW lines, Redis Streams ack/reclaim, all API endpoints, RBAC and lockout, and an end-to-end test
 per playbook asserting that **every expected rule fires** through ingest → stream → worker → alert.
@@ -253,7 +280,14 @@ per playbook asserting that **every expected rule fires** through ingest → str
 The Docker stack was verified end-to-end through nginx: all four playbooks raised all 15 expected alerts, each was
 delivered over SSE, consumer lag 0, DLQ empty.
 
+**A real bug found by running on real infrastructure:** redis-py 8's default socket timeout was shorter than the
+SSE endpoint's 15 s blocking `XREAD`, so healthy streams were cut and browsers kept reconnecting (fakeredis-based
+tests could not see it). Fix: explicit `socket_timeout` above every blocking call, SSE retries transient Redis
+errors without dropping the client, plus a regression test that fails on the old code.
+
 ## Limitations & next steps
+- Re-running the same playbook within a rule's cooldown produces no new alerts for the same entities (by design —
+  deduplication). `docker compose restart worker` resets in-memory state for a fresh demo.
 - Correlation state lives in one worker process (restart loses open windows; alerts are persisted). Next: snapshot
   state to Redis and partition the stream by group key for horizontal scaling.
 - Sigma rule import, GeoIP/threat-intel enrichment of IOCs, case management (grouping alerts into incidents),
