@@ -336,7 +336,7 @@ Một công cụ bảo mật mà tự nó không an toàn thì mất điểm nga
 đẩy qua SSE, consumer lag = 0, DLQ trống.
 
 ### Câu chuyện debug (rất nên kể khi phỏng vấn)
-Khi chụp ảnh giao diện, sidebar thỉnh thoảng báo SSE *"Reconnecting"*. Điều tra log backend thấy **240 lỗi
+Khi chụp ảnh giao diện, khung trạng thái thỉnh thoảng báo luồng cảnh báo *"Đang kết nối lại"*. Điều tra log backend thấy **240 lỗi
 `TimeoutError` trong 15 phút**. Nguyên nhân: thư viện redis-py 8 có `socket_timeout` mặc định **ngắn hơn** lệnh
 `XREAD BLOCK 15000ms` mà endpoint SSE dùng → Redis client tự cắt một lệnh đang chờ hợp lệ → stream đóng → trình
 duyệt kết nối lại liên tục. Test cũ không bắt được vì `fakeredis` không mô phỏng socket timeout.
@@ -358,7 +358,7 @@ cd C:\siem
 copy .env.example .env        # mở .env, đặt SIEM_JWT_SECRET là chuỗi ngẫu nhiên dài
 docker compose up -d --build
 ```
-Mở **http://localhost:8080**. Tài khoản demo:
+Mở **http://localhost:8080**. Giao diện hoàn toàn bằng tiếng Việt. Tài khoản dùng thử:
 
 | Vai trò | Email | Mật khẩu |
 |---|---|---|
@@ -371,14 +371,14 @@ Chạy test trong container: `docker compose --profile test run --rm tests` · D
 ### 9.2 Các trang
 | Trang | Dùng để | Ảnh |
 |---|---|---|
-| **Overview** | Tổng quan: KPI, biểu đồ sự kiện theo mức độ, IP tấn công nhiều nhất, tactic MITRE, alert gần đây. Chọn khoảng 1h/6h/24h/7d | [xem](images/02-overview.png) |
-| **Alerts & Triage** | Bảng alert tự cập nhật qua SSE; lọc trạng thái/mức độ; bấm 1 dòng để mở chi tiết, chuyển trạng thái, ghi chú, xuất report | [bảng](images/03-alerts.png) · [chi tiết](images/04-alert-drawer.png) |
-| **Log Explorer** | Tìm log theo nguồn, mức độ, IP, user, host, từ khóa, thời gian; nút **Import log file** | [bảng](images/05-logs.png) · [import](images/06-import.png) |
-| **Correlation Rules** | Bật/tắt rule, sửa rule (giao diện trực quan hoặc JSON), **Run test** để xem rule sẽ nổ bao nhiêu lần | [danh sách](images/07-rules.png) · [test](images/08-rule-editor-test.png) |
-| **Attack Scenarios** | Chọn playbook → **Run simulation** → xem tiến trình và checklist rule nổ trực tiếp | [xem](images/09-scenario-live.png) |
+| **Tổng quan** | KPI, biểu đồ sự kiện theo mức độ, IP tấn công nhiều nhất, tactic MITRE, alert gần đây. Chọn khoảng 1h/6h/24h/7d | [xem](images/02-overview.png) |
+| **Cảnh báo & Xử lý** | Bảng alert tự cập nhật qua SSE; lọc trạng thái/mức độ; bấm 1 dòng để mở chi tiết, chuyển trạng thái, ghi chú, xuất report | [bảng](images/03-alerts.png) · [chi tiết](images/04-alert-drawer.png) |
+| **Tra cứu log** | Tìm log theo nguồn, mức độ, IP, tài khoản, máy, từ khóa, thời gian; nút **Nạp file log** | [bảng](images/05-logs.png) · [import](images/06-import.png) |
+| **Luật tương quan** | Bật/tắt luật, sửa luật (giao diện trực quan hoặc JSON), **Chạy thử** để xem luật sẽ sinh bao nhiêu cảnh báo | [danh sách](images/07-rules.png) · [test](images/08-rule-editor-test.png) |
+| **Mô phỏng tấn công** | Chọn kịch bản → **Chạy mô phỏng** → xem tiến trình và danh sách luật được phát hiện | [xem](images/09-scenario-live.png) |
 
-Sidebar dưới cùng: trạng thái **SSE** (Live/Reconnecting), **worker** (Online/Down), số message trong stream,
-**lag** (message chưa đọc) và **DLQ**.
+Khung "Trạng thái hệ thống" ở góc trái dưới: **Luồng cảnh báo** (Trực tiếp / Đang kết nối lại), **Bộ tương quan**
+(Hoạt động / Ngừng), số sự kiện trong hàng đợi, số **chưa xử lý** (lag) và số **lỗi** (DLQ).
 
 ### 9.3 Gửi log qua API (ví dụ)
 ```powershell
@@ -399,14 +399,14 @@ Invoke-RestMethod -Method Post http://localhost:8080/api/v1/logs/ingest -Headers
 
 ## 10. Kịch bản demo 5 phút
 
-1. **Overview** trống → sang **Attack Scenarios**, chạy *SSH Brute Force → Lateral Movement*.
+1. Trang **Tổng quan** trống → sang **Mô phỏng tấn công**, chạy *Dò mật khẩu SSH → Di chuyển ngang trong mạng*.
 2. Vừa chạy vừa nói: *"Kẻ tấn công quét cổng, thử nhiều username, brute force tài khoản deploy, đăng nhập được,
    sudo lên root rồi SSH sang máy nội bộ."* — checklist lần lượt tick ✓, toast bật lên.
-3. Vào **Alerts**, mở *Account Takeover then Privilege Escalation*: chỉ ra timeline 10 sự kiện
+3. Vào **Cảnh báo & Xử lý**, mở *Account Takeover then Privilege Escalation*: chỉ ra timeline 10 sự kiện
    (8 lần sai → đăng nhập đúng → sudo root), mã MITRE, entity `username=deploy`.
-4. **Acknowledge → Investigating**, ghi chú, **Resolve**, bấm **Report .md** — đây là thứ Tier 1 bàn giao cho Tier 2.
-5. **Log Explorer → Import** `sample_logs/auth.log`: *"log lịch sử vẫn phát hiện được vì engine dùng event time."*
-6. **Rules → SSH Brute Force → Run test**: đổi ngưỡng 10 → 5 và test lại để thấy số alert thay đổi
+4. Bấm **Đã tiếp nhận → Đang điều tra**, ghi chú, **Đã xử lý**, bấm **Báo cáo .md** — đây là thứ Tier 1 bàn giao cho Tier 2.
+5. **Tra cứu log → Nạp file log** `sample_logs/auth.log`: *"log lịch sử vẫn phát hiện được vì engine dùng event time."*
+6. **Luật tương quan → SSH Brute Force → Chạy thử**: đổi ngưỡng 10 → 5 và test lại để thấy số alert thay đổi
    *trước khi* lưu — đây là cách tuning để giảm false positive.
 
 ---
