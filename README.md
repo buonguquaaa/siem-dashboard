@@ -11,7 +11,8 @@
 ![MITRE ATT&CK](https://img.shields.io/badge/MITRE_ATT%26CK-mapped-E4002B)
 
 > 🇬🇧 [English version](README.en.md) · 📘 [Báo cáo chi tiết](docs/BAO_CAO_DU_AN.md) ·
-> 📄 [Báo cáo sự cố mẫu](SAMPLE_INCIDENT_REPORT.md)
+> 📄 [Báo cáo sự cố mẫu](SAMPLE_INCIDENT_REPORT.md) ·
+> 🔗 [Liên kết với lab phân tích CVE thật](docs/CVE_LAB_INTEGRATION.md)
 
 ![Trang tổng quan](docs/images/02-overview.png)
 
