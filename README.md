@@ -159,7 +159,7 @@ backend/
   sample_logs/       file log mẫu để thử chức năng nạp file
   tests/             122 test
 frontend/src/        giao diện React (pages = các trang, components = thành phần dùng chung)
-docs/                báo cáo dự án, nội dung CV, ảnh chụp màn hình
+docs/                báo cáo dự án, ảnh chụp màn hình
 ```
 
 ## Hướng phát triển
