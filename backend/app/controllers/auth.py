@@ -38,8 +38,16 @@ def _self_monitor(event_type: str, email: str) -> None:
         log.exception("auth.self_monitor_failed")
 
 
+@bp.get("/auth/options")
+def auth_options():
+    """Public: lets the login page hide the sign-up tab when registration is off."""
+    return jsonify({"registration_open": current_app.config["SIEM"].ALLOW_REGISTRATION})
+
+
 @bp.post("/auth/register")
 def register():
+    if not current_app.config["SIEM"].ALLOW_REGISTRATION:
+        raise APIError(403, "registration_closed", "Đăng ký đang tắt. Liên hệ quản trị viên để được cấp tài khoản")
     body = parse_body(RegisterRequest)
     if User.objects(email=body.email.lower()).first():
         raise APIError(409, "email_taken", "Email này đã được đăng ký")

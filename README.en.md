@@ -7,7 +7,7 @@
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker_Compose-ready-2496ED?logo=docker&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-122_passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-123_passing-brightgreen)
 ![MITRE ATT&CK](https://img.shields.io/badge/MITRE_ATT%26CK-mapped-E4002B)
 
 > 🇻🇳 [Tiếng Việt](README.md) · Detailed Vietnamese report: [docs/BAO_CAO_DU_AN.md](docs/BAO_CAO_DU_AN.md) · Sample incident report (Vietnamese):
@@ -28,7 +28,7 @@ It ingests **real log formats** (Linux `auth.log`, Suricata `eve.json`, iptables
 |---|---|
 | **Backend** | Python 3.12, Flask 3, MongoEngine (MongoDB 7), redis-py (Redis 7 Streams), Pydantic v2, PyJWT + Argon2id, structlog, gunicorn (gthread) |
 | **Frontend** | React 19, TypeScript, Vite, TanStack Query, Zustand, Recharts, CSS Modules |
-| **Infra / QA** | Docker Compose (nginx · backend · worker · mongodb · redis), pytest (122 tests, mongomock + fakeredis) |
+| **Infra / QA** | Docker Compose (nginx · backend · worker · mongodb · redis), pytest (123 tests, mongomock + fakeredis) |
 
 ---
 
@@ -193,7 +193,7 @@ docker compose --profile test run --rm tests
 ```powershell
 # backend (needs MongoDB + Redis, e.g. `docker compose up -d mongodb redis` with ports published)
 cd backend; python -m venv .venv; .venv\Scripts\pip install -r requirements-dev.txt
-.venv\Scripts\python -m pytest                       # 122 tests, no external services needed
+.venv\Scripts\python -m pytest                       # 123 tests, no external services needed
 $env:RUN_EMBEDDED_WORKER="true"; .venv\Scripts\flask --app wsgi run
 # frontend
 cd frontend; npm install; npm run dev                # http://localhost:5173, proxies /api to :5000
@@ -224,7 +224,7 @@ All endpoints are under `/api/v1`, JSON, `Authorization: Bearer <jwt>` unless no
 
 | Method & path | Description |
 |---|---|
-| `POST /auth/register` · `POST /auth/login` · `GET /auth/me` | Auth (register/login are public) |
+| `POST /auth/register` · `POST /auth/login` · `GET /auth/me` | Auth (login is public; register returns 403 unless `ALLOW_REGISTRATION=true`) |
 | `POST /stream/ticket` | 60 s ticket for SSE |
 | `GET /stream/alerts?ticket=` | **SSE** — `alert.created`, `alert.updated`; honours `Last-Event-ID` |
 | `POST /logs/ingest` | `{source_type, log}` or `{source_type, logs:[…]}` (objects or raw lines) |
@@ -272,7 +272,7 @@ docker-compose.yml · SAMPLE_INCIDENT_REPORT.md
 
 ## Testing
 
-`backend/tests` — **122 tests**: every operator and window/cooldown/ordering edge case of the three rule types
+`backend/tests` — **123 tests**: every operator and window/cooldown/ordering edge case of the three rule types
 (incl. out-of-order events, sliding sequence start, rule hot-reload, a 4-thread concurrency test), parsers for real
 `auth.log`/`eve.json`/UFW lines, Redis Streams ack/reclaim, all API endpoints, RBAC and lockout, and an end-to-end test
 per playbook asserting that **every expected rule fires** through ingest → stream → worker → alert.

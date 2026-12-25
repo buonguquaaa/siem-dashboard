@@ -40,6 +40,9 @@ class Config:
     LOGIN_MAX_FAILURES: int = 5
     LOGIN_LOCKOUT_SECONDS: int = 300
 
+    # Self-service sign-up hands out the analyst role, so it stays off unless asked for
+    ALLOW_REGISTRATION: bool = field(default_factory=lambda: _bool("ALLOW_REGISTRATION", False))
+
     SEED_ON_STARTUP: bool = field(default_factory=lambda: _bool("SEED_ON_STARTUP", True))
     RUN_EMBEDDED_WORKER: bool = field(default_factory=lambda: _bool("RUN_EMBEDDED_WORKER", False))
     SCENARIOS_DIR: str = field(

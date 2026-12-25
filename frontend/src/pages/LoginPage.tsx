@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { api, errorMessage } from "@/api/client";
 import type { User } from "@/api/types";
@@ -20,6 +20,14 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [registrationOpen, setRegistrationOpen] = useState(false);
+
+  useEffect(() => {
+    api
+      .get<{ registration_open: boolean }>("/auth/options")
+      .then((r) => setRegistrationOpen(r.registration_open))
+      .catch(() => setRegistrationOpen(false));
+  }, []);
 
   if (token) return <Navigate to={(location.state as { from?: string })?.from ?? "/"} replace />;
 
@@ -56,9 +64,11 @@ export default function LoginPage() {
           <button type="button" role="tab" aria-selected={mode === "login"} className={mode === "login" ? styles.on : ""} onClick={() => setMode("login")}>
             Đăng nhập
           </button>
-          <button type="button" role="tab" aria-selected={mode === "register"} className={mode === "register" ? styles.on : ""} onClick={() => setMode("register")}>
-            Đăng ký
-          </button>
+          {registrationOpen && (
+            <button type="button" role="tab" aria-selected={mode === "register"} className={mode === "register" ? styles.on : ""} onClick={() => setMode("register")}>
+              Đăng ký
+            </button>
+          )}
         </div>
         {notice && <div className={styles.notice}>{notice}</div>}
         <label className="field">

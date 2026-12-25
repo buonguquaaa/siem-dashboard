@@ -25,14 +25,18 @@ class TestAuth:
         r = client.get("/api/v1/alerts", headers={"Authorization": "Bearer garbage"})
         assert r.status_code == 401 and r.get_json()["error"]["code"] == "invalid_token"
 
-    def test_register_validation_and_success(self, client):
+    def test_register_validation_and_success(self, app, client):
+        new = {"email": "new@corp.io", "username": "newbie", "password": "Str0ng-Passw0rd"}
+        assert client.get("/api/v1/auth/options").get_json() == {"registration_open": False}
+        closed = client.post("/api/v1/auth/register", json=new)
+        assert closed.status_code == 403 and closed.get_json()["error"]["code"] == "registration_closed"
+
+        app.config["SIEM"].ALLOW_REGISTRATION = True
         weak = client.post("/api/v1/auth/register", json={"email": "a@b.io", "username": "abc", "password": "short"})
         assert weak.status_code == 422
-        ok = client.post("/api/v1/auth/register",
-                         json={"email": "new@corp.io", "username": "newbie", "password": "Str0ng-Passw0rd"})
+        ok = client.post("/api/v1/auth/register", json=new)
         assert ok.status_code == 201 and ok.get_json()["user"]["role"] == "analyst"
-        dup = client.post("/api/v1/auth/register",
-                          json={"email": "new@corp.io", "username": "newbie", "password": "Str0ng-Passw0rd"})
+        dup = client.post("/api/v1/auth/register", json=new)
         assert dup.status_code == 409
 
     def test_password_is_argon2(self, app):

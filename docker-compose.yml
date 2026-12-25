@@ -5,6 +5,7 @@ x-backend-env: &backend-env
   MONGO_URI: mongodb://mongodb:27017/siem
   REDIS_URL: redis://redis:6379/0
   SIEM_JWT_SECRET: ${SIEM_JWT_SECRET:?set SIEM_JWT_SECRET in .env (see .env.example)}
+  ALLOW_REGISTRATION: ${ALLOW_REGISTRATION:-false}
   SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-Admin@12345}
   SEED_ANALYST_PASSWORD: ${SEED_ANALYST_PASSWORD:-Analyst@12345}
 
