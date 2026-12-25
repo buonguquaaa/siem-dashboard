@@ -1,5 +1,5 @@
 import { useMutation } from "@tanstack/react-query";
-import { useState } from "react";
+import { useState, type ComponentProps } from "react";
 import { api, errorMessage } from "@/api/client";
 import type { Condition, DryRunResult, Rule, RuleInput, RuleType, SequenceStep } from "@/api/types";
 import { SEVERITIES, SEVERITY_LABEL, fmtNumber, fmtTime } from "@/utils/format";
@@ -43,6 +43,24 @@ const DEFAULT_DEFINITIONS: Record<RuleType, RuleInput["definition"]> = {
 const isNested = (cs: Condition[] | undefined) => (cs ?? []).some((c) => c.any || c.all);
 const csv = (s: string) => s.split(",").map((x) => x.trim()).filter(Boolean);
 
+/** Comma-separated list input. Keeps the raw text while typing: re-joining the parsed list on
+ *  every keystroke would drop the trailing comma or space, so a second item could never be typed. */
+function CsvInput({ value, onChange, ...rest }: Omit<ComponentProps<"input">, "value" | "onChange"> & { value: string[]; onChange: (v: string[]) => void }) {
+  const [text, setText] = useState(() => value.join(", "));
+  const inSync = JSON.stringify(csv(text)) === JSON.stringify(value.map(String));
+  return (
+    <input
+      {...rest}
+      value={inSync ? text : value.join(", ")}
+      onChange={(e) => {
+        setText(e.target.value);
+        onChange(csv(e.target.value));
+      }}
+      onBlur={() => setText(value.join(", "))}
+    />
+  );
+}
+
 function valueToText(c: Condition): string {
   if (Array.isArray(c.value)) return c.value.join(", ");
   return c.value === undefined || c.value === null ? "" : String(c.value);
@@ -69,13 +87,17 @@ function ConditionList({ value, onChange }: { value: Condition[]; onChange: (c: 
           >
             {OPS.map((o) => <option key={o}>{o}</option>)}
           </select>
-          <input
-            className="input mono"
-            placeholder={LIST_OPS.has(c.op ?? "") ? "a, b, c" : "giá trị"}
-            disabled={c.op === "exists" || c.op === "not_exists"}
-            value={valueToText(c)}
-            onChange={(e) => update(i, { value: textToValue(c.op ?? "eq", e.target.value) })}
-          />
+          {LIST_OPS.has(c.op ?? "") ? (
+            <CsvInput className="input mono" placeholder="a, b, c" value={csv(valueToText(c))} onChange={(v) => update(i, { value: v })} />
+          ) : (
+            <input
+              className="input mono"
+              placeholder="giá trị"
+              disabled={c.op === "exists" || c.op === "not_exists"}
+              value={valueToText(c)}
+              onChange={(e) => update(i, { value: textToValue(c.op ?? "eq", e.target.value) })}
+            />
+          )}
           <button type="button" className="btn btn-ghost btn-sm" onClick={() => onChange(value.filter((_, j) => j !== i))} aria-label="Xóa điều kiện">✕</button>
         </div>
       ))}
@@ -181,7 +203,7 @@ export function RuleEditor({ rule, readOnly, onSaved, onCancel }: { rule: Rule |
           </label>
           <label className="field">
             <span>Gom nhóm theo (cách nhau bởi dấu phẩy)</span>
-            <input className="input mono" list="rule-fields" value={form.group_by.join(", ")} onChange={(e) => set("group_by", csv(e.target.value))} required />
+            <CsvInput className="input mono" list="rule-fields" value={form.group_by} onChange={(v) => set("group_by", v)} required />
           </label>
           <div className={styles.grid2} style={{ gap: 8 }}>
             <label className="field">
@@ -195,11 +217,11 @@ export function RuleEditor({ rule, readOnly, onSaved, onCancel }: { rule: Rule |
           </div>
           <label className="field">
             <span>MITRE tactic</span>
-            <input className="input" placeholder="Credential Access, Discovery" value={form.mitre_tactics.join(", ")} onChange={(e) => set("mitre_tactics", csv(e.target.value))} />
+            <CsvInput className="input" placeholder="Credential Access, Discovery" value={form.mitre_tactics} onChange={(v) => set("mitre_tactics", v)} />
           </label>
           <label className="field">
             <span>MITRE technique</span>
-            <input className="input mono" placeholder="T1110.001, T1046" value={form.mitre_techniques.join(", ")} onChange={(e) => set("mitre_techniques", csv(e.target.value))} />
+            <CsvInput className="input mono" placeholder="T1110.001, T1046" value={form.mitre_techniques} onChange={(v) => set("mitre_techniques", v)} />
           </label>
         </div>
 
