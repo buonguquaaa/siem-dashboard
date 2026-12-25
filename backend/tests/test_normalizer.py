@@ -23,6 +23,8 @@ AUTH_LINES = {
         ("invalid_user", "oracle", "198.51.100.23", "failure"),
     "Mar  5 10:25:12 web01 sudo:   deploy : TTY=pts/0 ; PWD=/home/deploy ; USER=root ; COMMAND=/bin/bash":
         ("privilege_escalation", "deploy", None, "success"),
+    "2026-12-03T21:02:33.125214+00:00 web01 sudo:   deploy : PWD=/home/deploy ; USER=root ; COMMAND=/usr/bin/cat /etc/shadow":
+        ("privilege_escalation", "deploy", None, "success"),  # no TTY= when run over `ssh host cmd`
     "Mar  5 10:25:12 web01 sudo:   deploy : TTY=pts/0 ; PWD=/home/deploy ; USER=www-data ; COMMAND=/usr/bin/id":
         ("sudo_command", "deploy", None, "success"),
     "Mar  5 10:25:30 web01 su[3000]: pam_unix(su-l:session): session opened for user root(uid=0) by deploy(uid=1001)":

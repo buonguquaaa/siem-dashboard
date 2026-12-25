@@ -72,8 +72,10 @@ _AUTH_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     ("group_membership_changed", re.compile(r"^(?:add|added) '?(?P<user>[^' ]+)'? to (?:group|shadow group) '?(?P<group>[^' ]+)")),
     ("password_changed", re.compile(r"^pam_unix\(passwd:chauthtok\): password changed for (?P<user>\S+)")),
 ]
+# TTY is optional: commands run through a script or `ssh host cmd` have no terminal,
+# so sudo leaves the field out.
 _SUDO_CMD = re.compile(
-    r"^\s*(?P<user>\S+) : (?:(?P<fail>\d+ incorrect password attempts?) ; )?TTY=(?P<tty>\S+) ; PWD=(?P<pwd>.+?) ; "
+    r"^\s*(?P<user>\S+) : (?:(?P<fail>\d+ incorrect password attempts?) ; )?(?:TTY=(?P<tty>\S+) ; )?PWD=(?P<pwd>.+?) ; "
     r"USER=(?P<target>\S+) ; (?:COMMAND=(?P<cmd>.+))?$"
 )
 _SUDO_AUTHFAIL = re.compile(r"^pam_unix\(sudo:auth\): authentication failure;.*?ruser=(?P<user>\S*)")

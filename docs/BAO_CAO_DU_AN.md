@@ -10,7 +10,7 @@
 | **Vị trí ứng tuyển** | SOC Intern / SOC Analyst Tier 1 |
 | **Loại dự án** | Cá nhân, full-stack, triển khai bằng Docker |
 | **Quy mô code** | ~4.150 dòng Python (backend) · ~3.100 dòng TypeScript/CSS (frontend) · ~1.050 dòng test · 4 playbook YAML |
-| **Kiểm thử** | 122 test tự động (pytest) + kiểm thử end-to-end trên Docker |
+| **Kiểm thử** | 123 test tự động (pytest) + kiểm thử end-to-end trên Docker |
 | **Công nghệ** | Python 3.12 · Flask · MongoDB · Redis Streams · React 19 · TypeScript · Docker Compose · nginx |
 
 ![Overview](images/02-overview.png)
@@ -286,7 +286,7 @@ siem/
 │   │   └── schemas/            Pydantic validate request
 │   ├── scenarios/*.yml         4 playbook MITRE
 │   ├── sample_logs/            auth.log + eve.json mẫu để demo import
-│   └── tests/                  122 test
+│   └── tests/                  123 test
 └── frontend/src/
     ├── api/                    client fetch + kiểu dữ liệu TypeScript
     ├── store/                  Zustand: phiên đăng nhập, luồng alert live
@@ -322,7 +322,7 @@ Một công cụ bảo mật mà tự nó không an toàn thì mất điểm nga
 
 ## 8. Kiểm thử & một lỗi thật đã tìm ra
 
-**122 test tự động** (chạy không cần MongoDB/Redis thật nhờ `mongomock` + `fakeredis`):
+**123 test tự động** (chạy không cần MongoDB/Redis thật nhờ `mongomock` + `fakeredis`):
 
 | Nhóm | Kiểm tra gì |
 |---|---|

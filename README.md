@@ -7,7 +7,7 @@
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker_Compose-ready-2496ED?logo=docker&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-122_passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-123_passing-brightgreen)
 ![MITRE ATT&CK](https://img.shields.io/badge/MITRE_ATT%26CK-mapped-E4002B)
 
 > 🇬🇧 [English version](README.en.md) · 📘 [Báo cáo chi tiết](docs/BAO_CAO_DU_AN.md) ·
@@ -133,7 +133,7 @@ Tắt hệ thống: `docker compose down` · Xóa sạch dữ liệu: `docker co
 | Thời gian thực | Server-Sent Events (SSE) | Đẩy cảnh báo về trình duyệt ngay lập tức |
 | Giao diện | React 19, TypeScript, Recharts | Trang web và biểu đồ |
 | Triển khai | Docker Compose, nginx | Chạy 5 thành phần bằng một lệnh |
-| Kiểm thử | pytest (122 test) | Kiểm tra từng luật và cả 4 kịch bản tấn công |
+| Kiểm thử | pytest (123 test) | Kiểm tra từng luật và cả 4 kịch bản tấn công |
 
 ## Bảo mật cho chính hệ thống
 - Mật khẩu băm bằng **Argon2id**; đăng nhập bằng **JWT**; phân quyền admin / analyst.
@@ -142,7 +142,7 @@ Tắt hệ thống: `docker compose down` · Xóa sạch dữ liệu: `docker co
 - Kiểm tra mọi dữ liệu gửi lên, giới hạn dung lượng file, header bảo mật (CSP), container không chạy bằng root.
 
 ## Kiểm thử
-- **122 test tự động**, trong đó mỗi kịch bản tấn công đều phải bị phát hiện đủ.
+- **123 test tự động**, trong đó mỗi kịch bản tấn công đều phải bị phát hiện đủ.
 - Đã chạy thật trên Docker: 4 kịch bản → **15/15 cảnh báo** đúng như mong đợi, không mất sự kiện nào.
 - Một lỗi thật tìm ra khi chạy trên hạ tầng thật (kết nối cảnh báo bị ngắt liên tục do cấu hình timeout của Redis)
   đã được sửa và có test chứng minh — xem mục 8 trong [báo cáo chi tiết](docs/BAO_CAO_DU_AN.md).
@@ -157,7 +157,7 @@ backend/
   app/worker.py      tiến trình tương quan chạy nền
   scenarios/         4 kịch bản tấn công (YAML)
   sample_logs/       file log mẫu để thử chức năng nạp file
-  tests/             122 test
+  tests/             123 test
 frontend/src/        giao diện React (pages = các trang, components = thành phần dùng chung)
 docs/                báo cáo dự án, ảnh chụp màn hình
 ```
